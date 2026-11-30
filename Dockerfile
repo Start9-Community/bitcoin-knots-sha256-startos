@@ -108,7 +108,7 @@ ENV PATH=${BITCOIN_PREFIX}/bin:$PATH
 # to download the UTXO snapshot.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-        ca-certificates curl e2fsprogs jq socat yq && \
+        ca-certificates curl e2fsprogs jq socat tini yq && \
     rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /build/bin/bitcoind ${BITCOIN_PREFIX}/bin/

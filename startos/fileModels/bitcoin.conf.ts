@@ -47,6 +47,8 @@ const iniBoolean = z
   .catch(undefined)
 
 export const minPrune = 550
+// Upstream's 16 lets one dependent's idle keep-alive connections lock out every other RPC client.
+export const defaultRpcMaxConnections = 64
 // Peer-local dependents must retain eviction capacity under Core's 50% relay quota.
 export const minConnections = 53
 
@@ -84,6 +86,7 @@ export const shape = z.looseObject({
   rpcservertimeout: iniNumber,
   rpcthreads: iniNumber,
   rpcworkqueue: iniNumber,
+  rpcmaxconnections: iniNumber,
   deprecatedrpc: z.literal('create_bdb').catch('create_bdb'),
 
   // Mempool
@@ -944,6 +947,19 @@ export const fullConfigSpec = sdk.InputSpec.of({
     units: i18n('requests'),
     footnote: `${i18n('Default')}: 64 requests`,
   }),
+  rpcmaxconnections: Value.number({
+    name: i18n('Max RPC Connections'),
+    description: i18n(
+      'Set the maximum number of clients connected to the RPC and REST server at once. Services on this server that use Bitcoin, such as Electrs, each keep several connections open; once the limit is reached, every other client waits until one closes.',
+    ),
+    required: false,
+    default: null,
+    min: 16,
+    max: 1024,
+    integer: true,
+    units: i18n('connections'),
+    footnote: `${i18n('Default')}: ${defaultRpcMaxConnections}`,
+  }),
 })
 
 function fileToForm(
@@ -1018,6 +1034,7 @@ function fileToForm(
     rpcservertimeout,
     rpcthreads,
     rpcworkqueue,
+    rpcmaxconnections,
   } = input
 
   return {
@@ -1118,6 +1135,7 @@ function fileToForm(
     rpcservertimeout,
     rpcthreads,
     rpcworkqueue,
+    rpcmaxconnections,
   }
 }
 
@@ -1185,6 +1203,7 @@ function formToFile(
     rpcservertimeout,
     rpcthreads,
     rpcworkqueue,
+    rpcmaxconnections,
   } = input
 
   // Networks the multiselect cannot represent — cjdns, or whatever bitcoind
@@ -1324,6 +1343,7 @@ function formToFile(
     rpcservertimeout: rpcservertimeout ?? undefined,
     rpcthreads: rpcthreads ?? undefined,
     rpcworkqueue: rpcworkqueue ?? undefined,
+    rpcmaxconnections: rpcmaxconnections ?? defaultRpcMaxConnections,
   }
 }
 
