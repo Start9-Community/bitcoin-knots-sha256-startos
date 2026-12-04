@@ -199,17 +199,21 @@ export const main = sdk.setupMain(async ({ effects }) => {
    * because a non-zero exit is the expected signal here, not an error.
    */
   const probe = async <T>(
+    signal: AbortSignal,
     ...cmd: string[]
   ): Promise<{ value: T } | { health: healthFns.HealthCheckResult }> => {
     try {
-      const res = await bitcoindSub.exec([
-        ...bitcoinCliArgs(),
-        '-rpcconnect=127.0.0.1',
-        // Below CHECK_TIMEOUT_MS, so a slow node gives up here first and the
-        // check reports it, instead of the 15-minute default holding the run.
-        '-rpcclienttimeout=50',
-        ...cmd,
-      ])
+      const res = await bitcoindSub.exec(
+        [
+          ...bitcoinCliArgs(),
+          '-rpcconnect=127.0.0.1',
+          // Below CHECK_TIMEOUT_MS, so a slow node gives up here first and the
+          // check reports it, instead of the 15-minute default holding the run.
+          '-rpcclienttimeout=50',
+          ...cmd,
+        ],
+        { abort: signal },
+      )
       if (
         res.exitCode !== 0 ||
         typeof res.stdout !== 'string' ||
@@ -365,8 +369,11 @@ export const main = sdk.setupMain(async ({ effects }) => {
           failure: 5_000,
         }),
         fn: bounded(
-          async () => {
-            const res = await probe<GetBlockchainInfo>('getblockchaininfo')
+          async (signal) => {
+            const res = await probe<GetBlockchainInfo>(
+              signal,
+              'getblockchaininfo',
+            )
             if ('health' in res) return res.health
 
             const info = res.value
@@ -414,7 +421,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
             // A tip list that cannot be read leaves `active` unset, which reads
             // as syncing — the safe direction for a progress meter.
-            const tipsRes = await probe<ChainTip[]>('getchaintips')
+            const tipsRes = await probe<ChainTip[]>(signal, 'getchaintips')
             const tips = 'value' in tipsRes ? tipsRes.value : []
             const active = tips.find((t) => t.status === 'active')
 
@@ -449,8 +456,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
           failure: 5_000,
         }),
         fn: bounded(
-          async () => {
-            const res = await probe<GetChainstates>('getchainstates')
+          async (signal) => {
+            const res = await probe<GetChainstates>(signal, 'getchainstates')
             if ('health' in res) return res.health
 
             const { chainstates } = res.value
@@ -464,6 +471,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
               }
 
             const baseRes = await probe<{ height: number }>(
+              signal,
               'getblockheader',
               snapshot.snapshot_blockhash,
             )
@@ -548,13 +556,12 @@ export const main = sdk.setupMain(async ({ effects }) => {
           failure: 5_000,
         }),
         fn: bounded(
-          async () => {
+          async (signal) => {
             // Keyed by bitcoind's own name for each index; only the enabled
             // ones are listed, so an empty object means none are.
-            const res =
-              await probe<
-                Record<string, { synced: boolean; best_block_height: number }>
-              >('getindexinfo')
+            const res = await probe<
+              Record<string, { synced: boolean; best_block_height: number }>
+            >(signal, 'getindexinfo')
             if ('health' in res) return res.health
 
             const entries = Object.entries(res.value)
@@ -578,7 +585,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
                 message: i18n('All enabled indexes are up to date'),
               }
 
-            const tipRes = await probe<GetBlockchainInfo>('getblockchaininfo')
+            const tipRes = await probe<GetBlockchainInfo>(
+              signal,
+              'getblockchaininfo',
+            )
             if ('health' in tipRes) return tipRes.health
 
             const tip = tipRes.value.blocks
@@ -618,8 +628,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
         }),
         gracePeriod: 5 * 60 * 1000,
         fn: bounded(
-          async () => {
-            const res = await probe<GetNetworkInfo>('getnetworkinfo')
+          async (signal) => {
+            const res = await probe<GetNetworkInfo>(signal, 'getnetworkinfo')
             if ('health' in res) return res.health
 
             const { networkactive, connections_in, connections_out } = res.value

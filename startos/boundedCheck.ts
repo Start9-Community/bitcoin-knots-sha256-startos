@@ -60,21 +60,21 @@ export const MAX_ABANDONED = 100
  * minute.
  */
 export function bounded(
-  fn: () => Result | Promise<Result>,
+  fn: (signal: AbortSignal) => Result | Promise<Result>,
   onTimeout: () => Result,
   ms: number = CHECK_TIMEOUT_MS,
   name: string = 'health check',
-): () => Promise<Result> {
+): (signal: AbortSignal) => Promise<Result> {
   let inFlight: Promise<Result> | null = null
   let last: Result | null = null
   let misses = 0
   let runMisses = 0
   let abandoned = 0
 
-  return async () => {
+  return async (signal) => {
     if (!inFlight) {
       const run = Promise.resolve()
-        .then(fn)
+        .then(() => fn(signal))
         .finally(() => {
           if (inFlight === run) inFlight = null
         })

@@ -1056,7 +1056,7 @@ function fileToForm(
     mempoolreplacement: mempoolreplacement ?? 'default',
     mempooltruc: mempooltruc ?? 'default',
     permitbareanchor,
-    permitephemeral,
+    permitephemeral: permitephemeral || undefined,
     minrelaytxfee,
     bytespersigop,
     bytespersigopstrict,
@@ -1088,7 +1088,7 @@ function fileToForm(
       avoidpartialspends,
       discardfee,
     },
-    blocknotify,
+    blocknotify: blocknotify || undefined,
     blockreservedweight,
     templateconstruction: {
       blockmaxsize,
@@ -1126,8 +1126,8 @@ function fileToForm(
       value: {
         peers:
           connect !== undefined
-            ? [connect].flat().filter((x): x is string => x !== undefined)
-            : [addnode].flat().filter((x): x is string => x !== undefined),
+            ? [connect].flat().filter((x): x is string => !!x)
+            : [addnode].flat().filter((x): x is string => !!x),
       },
     },
     maxconnections,
