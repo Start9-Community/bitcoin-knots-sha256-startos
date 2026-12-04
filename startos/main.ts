@@ -1,4 +1,4 @@
-import { healthFns, TOML } from '@start9labs/start-sdk'
+import { healthFns, TOML, utils } from '@start9labs/start-sdk'
 import { access, readFile, rename, rm, writeFile } from 'fs/promises'
 import { request } from 'node:https'
 import { socksHostId, socksPort } from 'tor-startos/startos/utils'
@@ -29,7 +29,11 @@ import {
 } from './utils'
 
 // JSON-RPC helper for i2pd's I2PControl API (uses self-signed cert)
-const i2pControlRpc = (method: string, params: Record<string, unknown>) =>
+const i2pControlRpc = (
+  signal: AbortSignal,
+  method: string,
+  params: Record<string, unknown>,
+) =>
   new Promise<any>((resolve, reject) => {
     const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
     const req = request(
@@ -42,9 +46,11 @@ const i2pControlRpc = (method: string, params: Record<string, unknown>) =>
           'Content-Length': Buffer.byteLength(body),
         },
         rejectUnauthorized: false,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
       },
       (res) => {
         let data = ''
+        res.on('error', reject)
         res.on('data', (chunk: string) => (data += chunk))
         res.on('end', () => {
           try {
@@ -56,10 +62,7 @@ const i2pControlRpc = (method: string, params: Record<string, unknown>) =>
       },
     )
     req.on('error', reject)
-    // No reply in 10 s rejects, which the I2P check reads as still starting.
-    req.setTimeout(10_000, () => req.destroy(new Error('I2PControl timed out')))
-    req.write(body)
-    req.end()
+    req.end(body)
   })
 
 /**
@@ -116,19 +119,21 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   const { reindexBlockchain, reindexChainstate, enableIpc } = store
 
-  // Tor SOCKS over the bridge. The bridge address only changes when tor's
-  // binding does — with the 9050 fallback it stays constant across tor
-  // install/update/uninstall, so this .const() never restarts Bitcoin unless
-  // tor lands on a different port (then one healing restart). A dead bridge
-  // address is just connection-refused, so -onion is always safe to pass.
-  const torSocks = await sdk.host
-    .getBridgeAddress(effects, {
-      packageId: 'tor',
-      hostId: socksHostId,
-      internalPort: socksPort,
-      fallbackPort: socksPort,
-    })
-    .const()
+  // Tor coming and going on the same port must not restart Bitcoin.
+  const torSocksPort = await utils.Watchable.combine(
+    effects,
+    [
+      sdk.host.getBridgeAddress(effects, {
+        packageId: 'tor',
+        hostId: socksHostId,
+        internalPort: socksPort,
+        fallbackPort: socksPort,
+      }),
+    ],
+    ([address]) => new URL(`socks5://${address}`).port,
+  ).const()
+  // btc-rpc-proxy requires a numeric SOCKS address.
+  const torSocks = `${await sdk.getOsIp(effects)}:${torSocksPort}`
 
   // track Tor install/run state dynamically for the health check (no restart)
   let torInstalled = false
@@ -668,11 +673,11 @@ export const main = sdk.setupMain(async ({ effects }) => {
           // states that will not resolve on their own now report `failure`
           // and say what is wrong.
           gracePeriod: 5 * 60 * 1000,
-          fn: async () => {
+          fn: async (signal) => {
             try {
               // i2pd never validates the I2PControl token (PurpleI2P/i2pd#2138)
               // and logs an error for `Token` as an unknown RouterInfo field.
-              const info = await i2pControlRpc('RouterInfo', {
+              const info = await i2pControlRpc(signal, 'RouterInfo', {
                 'i2p.router.net.status': null,
                 'i2p.router.netdb.knownpeers': null,
                 'i2p.router.netdb.activepeers': null,
