@@ -1,4 +1,4 @@
-import { healthFns, TOML } from '@start9labs/start-sdk'
+import { healthFns, TOML, utils } from '@start9labs/start-sdk'
 import { access, readFile, rename, rm, writeFile } from 'fs/promises'
 import { request } from 'node:https'
 import { socksHostId, socksPort } from 'tor-startos/startos/utils'
@@ -7,7 +7,6 @@ import { i2pdConfFile } from './fileModels/i2pd.conf'
 import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
 import { CHURN_FAMILY_COUNT, i2pdLogFilter } from './i2pdLogFilter'
-import { bounded, CHECK_TIMEOUT_MS } from './boundedCheck'
 import { sdk } from './sdk'
 import {
   bitcoinCliArgs,
@@ -30,7 +29,11 @@ import {
 } from './utils'
 
 // JSON-RPC helper for i2pd's I2PControl API (uses self-signed cert)
-const i2pControlRpc = (method: string, params: Record<string, unknown>) =>
+const i2pControlRpc = (
+  signal: AbortSignal,
+  method: string,
+  params: Record<string, unknown>,
+) =>
   new Promise<any>((resolve, reject) => {
     const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
     const req = request(
@@ -43,9 +46,11 @@ const i2pControlRpc = (method: string, params: Record<string, unknown>) =>
           'Content-Length': Buffer.byteLength(body),
         },
         rejectUnauthorized: false,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
       },
       (res) => {
         let data = ''
+        res.on('error', reject)
         res.on('data', (chunk: string) => (data += chunk))
         res.on('end', () => {
           try {
@@ -57,10 +62,7 @@ const i2pControlRpc = (method: string, params: Record<string, unknown>) =>
       },
     )
     req.on('error', reject)
-    // No reply in 10 s rejects, which the I2P check reads as still starting.
-    req.setTimeout(10_000, () => req.destroy(new Error('I2PControl timed out')))
-    req.write(body)
-    req.end()
+    req.end(body)
   })
 
 /**
@@ -117,19 +119,21 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   const { reindexBlockchain, reindexChainstate, enableIpc } = store
 
-  // Tor SOCKS over the bridge. The bridge address only changes when tor's
-  // binding does — with the 9050 fallback it stays constant across tor
-  // install/update/uninstall, so this .const() never restarts Bitcoin unless
-  // tor lands on a different port (then one healing restart). A dead bridge
-  // address is just connection-refused, so -onion is always safe to pass.
-  const torSocks = await sdk.host
-    .getBridgeAddress(effects, {
-      packageId: 'tor',
-      hostId: socksHostId,
-      internalPort: socksPort,
-      fallbackPort: socksPort,
-    })
-    .const()
+  // Tor coming and going on the same port must not restart Bitcoin.
+  const torSocksPort = await utils.Watchable.combine(
+    effects,
+    [
+      sdk.host.getBridgeAddress(effects, {
+        packageId: 'tor',
+        hostId: socksHostId,
+        internalPort: socksPort,
+        fallbackPort: socksPort,
+      }),
+    ],
+    ([address]) => new URL(`socks5://${address}`).port,
+  ).const()
+  // btc-rpc-proxy requires a numeric SOCKS address.
+  const torSocks = `${await sdk.getOsIp(effects)}:${torSocksPort}`
 
   // track Tor install/run state dynamically for the health check (no restart)
   let torInstalled = false
@@ -199,17 +203,20 @@ export const main = sdk.setupMain(async ({ effects }) => {
    * because a non-zero exit is the expected signal here, not an error.
    */
   const probe = async <T>(
+    signal: AbortSignal,
     ...cmd: string[]
   ): Promise<{ value: T } | { health: healthFns.HealthCheckResult }> => {
     try {
-      const res = await bitcoindSub.exec([
-        ...bitcoinCliArgs(),
-        '-rpcconnect=127.0.0.1',
-        // Below CHECK_TIMEOUT_MS, so a slow node gives up here first and the
-        // check reports it, instead of the 15-minute default holding the run.
-        '-rpcclienttimeout=50',
-        ...cmd,
-      ])
+      const res = await bitcoindSub.exec(
+        [
+          ...bitcoinCliArgs(),
+          '-rpcconnect=127.0.0.1',
+          // Caps a slow node's answer below bitcoin-cli's 15-minute default.
+          '-rpcclienttimeout=50',
+          ...cmd,
+        ],
+        { abort: signal },
+      )
       if (
         res.exitCode !== 0 ||
         typeof res.stdout !== 'string' ||
@@ -305,30 +312,22 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       ready: {
         display: 'RPC',
-        fn: bounded(
-          async () => {
-            try {
-              await access(`${bitcoindSub.rootfs}${rpcCookiePath}`)
-            } catch {
-              console.log('Waiting for cookie to be created')
-              return {
-                message: i18n('The Bitcoin RPC Interface is not ready'),
-                result: 'starting',
-              }
+        fn: async () => {
+          try {
+            await access(`${bitcoindSub.rootfs}${rpcCookiePath}`)
+          } catch {
+            console.log('Waiting for cookie to be created')
+            return {
+              message: i18n('The Bitcoin RPC Interface is not ready'),
+              result: 'starting',
             }
+          }
 
-            return sdk.healthCheck.checkPortListening(effects, rpcPortLocal, {
-              successMessage: i18n('The Bitcoin RPC Interface is ready'),
-              errorMessage: i18n('The Bitcoin RPC Interface is not ready'),
-            })
-          },
-          () => ({
-            result: 'starting' as const,
-            message: i18n('The Bitcoin RPC Interface is not ready'),
-          }),
-          CHECK_TIMEOUT_MS,
-          'bitcoind ready check',
-        ),
+          return sdk.healthCheck.checkPortListening(effects, rpcPortLocal, {
+            successMessage: i18n('The Bitcoin RPC Interface is ready'),
+            errorMessage: i18n('The Bitcoin RPC Interface is not ready'),
+          })
+        },
       },
       requires: ['nocow', 'clean-chainstate-old'],
     })
@@ -364,77 +363,72 @@ export const main = sdk.setupMain(async ({ effects }) => {
           starting: 5_000,
           failure: 5_000,
         }),
-        fn: bounded(
-          async () => {
-            const res = await probe<GetBlockchainInfo>('getblockchaininfo')
-            if ('health' in res) return res.health
+        fn: async (signal) => {
+          const res = await probe<GetBlockchainInfo>(
+            signal,
+            'getblockchaininfo',
+          )
+          if ('health' in res) return res.health
 
-            const info = res.value
-            const syncing = {
-              message: i18n('Syncing blocks...${percentage}%', {
-                percentage: (info.verificationprogress * 100).toFixed(2),
-              }),
+          const info = res.value
+          const syncing = {
+            message: i18n('Syncing blocks...${percentage}%', {
+              percentage: (info.verificationprogress * 100).toFixed(2),
+            }),
+            result: 'loading' as const,
+          }
+          const synced = {
+            message: i18n('Bitcoin is fully synced'),
+            result: 'success' as const,
+          }
+
+          // bitcoind latches initialblockdownload false for the life of the
+          // process, so a node that falls behind later still reports false.
+          // Two or more headers ahead is behind; one is a new block between
+          // its header and its connection (Core's IsCurrentForFeeEstimation
+          // draws the same line).
+          if (!info.initialblockdownload) {
+            const behind = info.headers - info.blocks
+            if (behind < 2) return synced
+            return {
               result: 'loading' as const,
+              message: i18n('Catching up: ${count} blocks behind', {
+                count: String(behind),
+              }),
             }
-            const synced = {
-              message: i18n('Bitcoin is fully synced'),
-              result: 'success' as const,
+          }
+
+          // At genesis nothing sits above the tip to find yet either, and
+          // verificationprogress is still 0 — the header chain is the only
+          // thing moving.
+          if (info.blocks === 0)
+            return {
+              result: 'loading' as const,
+              message: info.headers
+                ? // A string, not the number: SDK 2.0.9's i18n formats a number
+                  // with Intl in the container's locale, which is C, and throws.
+                  i18n('Syncing block headers: ${count}', {
+                    count: String(info.headers),
+                  })
+                : i18n('Syncing block headers…'),
             }
 
-            // bitcoind latches initialblockdownload false for the life of the
-            // process, so a node that falls behind later still reports false.
-            // Two or more headers ahead is behind; one is a new block between
-            // its header and its connection (Core's IsCurrentForFeeEstimation
-            // draws the same line).
-            if (!info.initialblockdownload) {
-              const behind = info.headers - info.blocks
-              if (behind < 2) return synced
-              return {
-                result: 'loading' as const,
-                message: i18n('Catching up: ${count} blocks behind', {
-                  count: String(behind),
-                }),
-              }
-            }
+          // A tip list that cannot be read leaves `active` unset, which reads
+          // as syncing — the safe direction for a progress meter.
+          const tipsRes = await probe<ChainTip[]>(signal, 'getchaintips')
+          const tips = 'value' in tipsRes ? tipsRes.value : []
+          const active = tips.find((t) => t.status === 'active')
 
-            // At genesis nothing sits above the tip to find yet either, and
-            // verificationprogress is still 0 — the header chain is the only
-            // thing moving.
-            if (info.blocks === 0)
-              return {
-                result: 'loading' as const,
-                message: info.headers
-                  ? // A string, not the number: SDK 2.0.9's i18n formats a number
-                    // with Intl in the container's locale, which is C, and throws.
-                    i18n('Syncing block headers: ${count}', {
-                      count: String(info.headers),
-                    })
-                  : i18n('Syncing block headers…'),
-              }
-
-            // A tip list that cannot be read leaves `active` unset, which reads
-            // as syncing — the safe direction for a progress meter.
-            const tipsRes = await probe<ChainTip[]>('getchaintips')
-            const tips = 'value' in tipsRes ? tipsRes.value : []
-            const active = tips.find((t) => t.status === 'active')
-
-            return !active ||
-              tips.some(
-                (t) =>
-                  t.status !== 'active' &&
-                  t.status !== 'invalid' &&
-                  t.height > active.height,
-              )
-              ? syncing
-              : synced
-          },
-          () => ({
-            result: 'starting' as const,
-            message: i18n('Bitcoin did not answer this check within a minute'),
-          }),
-          CHECK_TIMEOUT_MS,
-          'sync-progress',
-        ),
+          return !active ||
+            tips.some(
+              (t) =>
+                t.status !== 'active' &&
+                t.status !== 'invalid' &&
+                t.height > active.height,
+            )
+            ? syncing
+            : synced
+        },
       },
       requires: ['bitcoind'],
     })
@@ -448,45 +442,38 @@ export const main = sdk.setupMain(async ({ effects }) => {
           starting: 5_000,
           failure: 5_000,
         }),
-        fn: bounded(
-          async () => {
-            const res = await probe<GetChainstates>('getchainstates')
-            if ('health' in res) return res.health
+        fn: async (signal) => {
+          const res = await probe<GetChainstates>(signal, 'getchainstates')
+          if ('health' in res) return res.health
 
-            const { chainstates } = res.value
-            const snapshot = chainstates.find(
-              (c) => c.snapshot_blockhash && !c.validated,
-            )
-            if (!snapshot?.snapshot_blockhash)
-              return {
-                result: 'success' as const,
-                message: i18n('Every block is validated'),
-              }
-
-            const baseRes = await probe<{ height: number }>(
-              'getblockheader',
-              snapshot.snapshot_blockhash,
-            )
-            if ('health' in baseRes) return baseRes.health
-
-            const background = chainstates.find((c) => !c.snapshot_blockhash)
+          const { chainstates } = res.value
+          const snapshot = chainstates.find(
+            (c) => c.snapshot_blockhash && !c.validated,
+          )
+          if (!snapshot?.snapshot_blockhash)
             return {
-              result: 'loading' as const,
-              message: i18n('Validating historical blocks: ${percentage}%', {
-                percentage: (
-                  ((background?.blocks ?? 0) / baseRes.value.height) *
-                  100
-                ).toFixed(2),
-              }),
+              result: 'success' as const,
+              message: i18n('Every block is validated'),
             }
-          },
-          () => ({
-            result: 'starting' as const,
-            message: i18n('Bitcoin did not answer this check within a minute'),
-          }),
-          CHECK_TIMEOUT_MS,
-          'background-validation',
-        ),
+
+          const baseRes = await probe<{ height: number }>(
+            signal,
+            'getblockheader',
+            snapshot.snapshot_blockhash,
+          )
+          if ('health' in baseRes) return baseRes.health
+
+          const background = chainstates.find((c) => !c.snapshot_blockhash)
+          return {
+            result: 'loading' as const,
+            message: i18n('Validating historical blocks: ${percentage}%', {
+              percentage: (
+                ((background?.blocks ?? 0) / baseRes.value.height) *
+                100
+              ).toFixed(2),
+            }),
+          }
+        },
       },
       requires: ['bitcoind'],
     })
@@ -547,60 +534,52 @@ export const main = sdk.setupMain(async ({ effects }) => {
           starting: 5_000,
           failure: 5_000,
         }),
-        fn: bounded(
-          async () => {
-            // Keyed by bitcoind's own name for each index; only the enabled
-            // ones are listed, so an empty object means none are.
-            const res =
-              await probe<
-                Record<string, { synced: boolean; best_block_height: number }>
-              >('getindexinfo')
-            if ('health' in res) return res.health
+        fn: async (signal) => {
+          // Keyed by bitcoind's own name for each index; only the enabled
+          // ones are listed, so an empty object means none are.
+          const res = await probe<
+            Record<string, { synced: boolean; best_block_height: number }>
+          >(signal, 'getindexinfo')
+          if ('health' in res) return res.health
 
-            const entries = Object.entries(res.value)
+          const entries = Object.entries(res.value)
 
-            if (!entries.length)
-              return {
-                result: 'disabled' as const,
-                message: i18n('No indexes are enabled'),
-              }
-
-            // Report the furthest behind; as each finishes the next takes over.
-            const behind = entries
-              .filter(([, index]) => !index.synced)
-              .sort(
-                (a, b) => a[1].best_block_height - b[1].best_block_height,
-              )[0]
-
-            if (!behind)
-              return {
-                result: 'success' as const,
-                message: i18n('All enabled indexes are up to date'),
-              }
-
-            const tipRes = await probe<GetBlockchainInfo>('getblockchaininfo')
-            if ('health' in tipRes) return tipRes.health
-
-            const tip = tipRes.value.blocks
-
+          if (!entries.length)
             return {
-              result: 'loading' as const,
-              message: i18n('Building ${index}: ${percentage}%', {
-                index: indexLabel(behind[0]),
-                percentage: (tip
-                  ? (behind[1].best_block_height / tip) * 100
-                  : 0
-                ).toFixed(2),
-              }),
+              result: 'disabled' as const,
+              message: i18n('No indexes are enabled'),
             }
-          },
-          () => ({
-            result: 'starting' as const,
-            message: i18n('Bitcoin did not answer this check within a minute'),
-          }),
-          CHECK_TIMEOUT_MS,
-          'index-sync',
-        ),
+
+          // Report the furthest behind; as each finishes the next takes over.
+          const behind = entries
+            .filter(([, index]) => !index.synced)
+            .sort((a, b) => a[1].best_block_height - b[1].best_block_height)[0]
+
+          if (!behind)
+            return {
+              result: 'success' as const,
+              message: i18n('All enabled indexes are up to date'),
+            }
+
+          const tipRes = await probe<GetBlockchainInfo>(
+            signal,
+            'getblockchaininfo',
+          )
+          if ('health' in tipRes) return tipRes.health
+
+          const tip = tipRes.value.blocks
+
+          return {
+            result: 'loading' as const,
+            message: i18n('Building ${index}: ${percentage}%', {
+              index: indexLabel(behind[0]),
+              percentage: (tip
+                ? (behind[1].best_block_height / tip) * 100
+                : 0
+              ).toFixed(2),
+            }),
+          }
+        },
       },
       requires: ['bitcoind'],
     })
@@ -617,42 +596,34 @@ export const main = sdk.setupMain(async ({ effects }) => {
           failure: 5_000,
         }),
         gracePeriod: 5 * 60 * 1000,
-        fn: bounded(
-          async () => {
-            const res = await probe<GetNetworkInfo>('getnetworkinfo')
-            if ('health' in res) return res.health
+        fn: async (signal) => {
+          const res = await probe<GetNetworkInfo>(signal, 'getnetworkinfo')
+          if ('health' in res) return res.health
 
-            const { networkactive, connections_in, connections_out } = res.value
+          const { networkactive, connections_in, connections_out } = res.value
 
-            if (!networkactive)
-              return {
-                result: 'disabled' as const,
-                message: i18n('Peer-to-peer networking is turned off'),
-              }
-
-            if (!connections_out)
-              return {
-                result: 'failure' as const,
-                message: i18n('No outbound peers (inbound: ${inbound})', {
-                  inbound: String(connections_in),
-                }),
-              }
-
+          if (!networkactive)
             return {
-              result: 'success' as const,
-              message: i18n('Outbound: ${outbound}, inbound: ${inbound}', {
-                outbound: String(connections_out),
+              result: 'disabled' as const,
+              message: i18n('Peer-to-peer networking is turned off'),
+            }
+
+          if (!connections_out)
+            return {
+              result: 'failure' as const,
+              message: i18n('No outbound peers (inbound: ${inbound})', {
                 inbound: String(connections_in),
               }),
             }
-          },
-          () => ({
-            result: 'starting' as const,
-            message: i18n('Bitcoin did not answer this check within a minute'),
-          }),
-          CHECK_TIMEOUT_MS,
-          'peers',
-        ),
+
+          return {
+            result: 'success' as const,
+            message: i18n('Outbound: ${outbound}, inbound: ${inbound}', {
+              outbound: String(connections_out),
+              inbound: String(connections_in),
+            }),
+          }
+        },
       },
       requires: ['bitcoind'],
     })
@@ -702,88 +673,79 @@ export const main = sdk.setupMain(async ({ effects }) => {
           // states that will not resolve on their own now report `failure`
           // and say what is wrong.
           gracePeriod: 5 * 60 * 1000,
-          fn: bounded(
-            async () => {
-              try {
-                // i2pd never validates the I2PControl token (PurpleI2P/i2pd#2138)
-                // and logs an error for `Token` as an unknown RouterInfo field.
-                const info = await i2pControlRpc('RouterInfo', {
-                  'i2p.router.net.status': null,
-                  'i2p.router.netdb.knownpeers': null,
-                  'i2p.router.netdb.activepeers': null,
-                })
-                const netStatus = info?.result?.['i2p.router.net.status']
-                const knownPeers = info?.result?.['i2p.router.netdb.knownpeers']
-                const activePeers =
-                  info?.result?.['i2p.router.netdb.activepeers']
+          fn: async (signal) => {
+            try {
+              // i2pd never validates the I2PControl token (PurpleI2P/i2pd#2138)
+              // and logs an error for `Token` as an unknown RouterInfo field.
+              const info = await i2pControlRpc(signal, 'RouterInfo', {
+                'i2p.router.net.status': null,
+                'i2p.router.netdb.knownpeers': null,
+                'i2p.router.netdb.activepeers': null,
+              })
+              const netStatus = info?.result?.['i2p.router.net.status']
+              const knownPeers = info?.result?.['i2p.router.netdb.knownpeers']
+              const activePeers = info?.result?.['i2p.router.netdb.activepeers']
 
-                // A reply without a usable `result` (e.g. a JSON-RPC error
-                // object) used to slip through every guard below — undefined
-                // compares false against numbers — and report success. Fail
-                // toward `starting` instead.
-                if (info?.result == null || netStatus == null) {
-                  return {
-                    result: 'starting' as const,
-                    message: i18n('Starting the I2P router'),
-                  }
-                }
-
-                // An empty netDb means reseed never landed — the router has
-                // nothing to connect to and will not recover on its own. It
-                // reseeds over HTTPS by hostname, so the usual cause is that
-                // the server cannot resolve names at all.
-                if (knownPeers <= 1) {
-                  return {
-                    result: 'failure' as const,
-                    message: i18n(
-                      'No peers found. The router could not reach a reseed server, which usually means this server cannot resolve DNS. Check System > DNS Servers.',
-                    ),
-                  }
-                }
-
-                // net.status 0-7 are operational (OK, testing, firewalled, hidden, warnings)
-                // net.status 8+ are errors (I2CP, clock skew, no peers, etc.)
-                if (netStatus >= 8) {
-                  return {
-                    result: 'failure' as const,
-                    message: i18n(
-                      'The I2P router reported error status ${status}',
-                      {
-                        status: String(netStatus),
-                      },
-                    ),
-                  }
-                }
-
-                // Reseeded, but no tunnels yet — this one does resolve itself.
-                if (activePeers === 0) {
-                  return {
-                    result: 'starting' as const,
-                    message: i18n('Building the network database'),
-                  }
-                }
-
-                return {
-                  result: 'success' as const,
-                  message:
-                    bitcoinConf.raw?.i2pacceptincoming !== false
-                      ? i18n('Inbound and outbound connections')
-                      : i18n('Outbound connections only'),
-                }
-              } catch {
+              // A reply without a usable `result` (e.g. a JSON-RPC error
+              // object) used to slip through every guard below — undefined
+              // compares false against numbers — and report success. Fail
+              // toward `starting` instead.
+              if (info?.result == null || netStatus == null) {
                 return {
                   result: 'starting' as const,
                   message: i18n('Starting the I2P router'),
                 }
               }
-            },
-            () => ({
-              result: 'starting' as const,
-              message: i18n('The I2P router did not answer within a minute'),
-            }),
-            CHECK_TIMEOUT_MS,
-            'i2pd ready check',
-          ),
+
+              // An empty netDb means reseed never landed — the router has
+              // nothing to connect to and will not recover on its own. It
+              // reseeds over HTTPS by hostname, so the usual cause is that
+              // the server cannot resolve names at all.
+              if (knownPeers <= 1) {
+                return {
+                  result: 'failure' as const,
+                  message: i18n(
+                    'No peers found. The router could not reach a reseed server, which usually means this server cannot resolve DNS. Check System > DNS Servers.',
+                  ),
+                }
+              }
+
+              // net.status 0-7 are operational (OK, testing, firewalled, hidden, warnings)
+              // net.status 8+ are errors (I2CP, clock skew, no peers, etc.)
+              if (netStatus >= 8) {
+                return {
+                  result: 'failure' as const,
+                  message: i18n(
+                    'The I2P router reported error status ${status}',
+                    {
+                      status: String(netStatus),
+                    },
+                  ),
+                }
+              }
+
+              // Reseeded, but no tunnels yet — this one does resolve itself.
+              if (activePeers === 0) {
+                return {
+                  result: 'starting' as const,
+                  message: i18n('Building the network database'),
+                }
+              }
+
+              return {
+                result: 'success' as const,
+                message:
+                  bitcoinConf.raw?.i2pacceptincoming !== false
+                    ? i18n('Inbound and outbound connections')
+                    : i18n('Outbound connections only'),
+              }
+            } catch {
+              return {
+                result: 'starting' as const,
+                message: i18n('Starting the I2P router'),
+              }
+            }
+          },
         },
         requires: [],
       }
@@ -906,19 +868,11 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       ready: {
         display: i18n('RPC Proxy'),
-        fn: bounded(
-          () =>
-            sdk.healthCheck.checkPortListening(effects, rpcPort, {
-              successMessage: i18n('The Bitcoin RPC Proxy is ready'),
-              errorMessage: i18n('The Bitcoin RPC Proxy is not ready'),
-            }),
-          () => ({
-            result: 'starting' as const,
-            message: i18n('The Bitcoin RPC Proxy is not ready'),
+        fn: () =>
+          sdk.healthCheck.checkPortListening(effects, rpcPort, {
+            successMessage: i18n('The Bitcoin RPC Proxy is ready'),
+            errorMessage: i18n('The Bitcoin RPC Proxy is not ready'),
           }),
-          CHECK_TIMEOUT_MS,
-          'proxy ready check',
-        ),
       },
       requires: ['bitcoind' as const],
     }

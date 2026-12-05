@@ -42,7 +42,7 @@ The JSON-RPC API listens on port 8332. The **RPC Interface** is where wallets, i
 Four configuration actions cover the full set of editable `bitcoin.conf` values, grouped to be navigable:
 
 - **Mempool Settings** — Knots' policy controls (OP_RETURN limits, parasite/token filters, replacement rules, ancestor/descendant limits, dust relay fee, etc.) plus standard mempool sizing.
-- **Peer Settings** — `onlynet`, BIP324 v2 transport, private broadcast, I2P SAM proxy on/off, manual peers, max connections.
+- **Peer Settings** — `onlynet`, BIP324 v2 transport, private broadcast, I2P SAM proxy on/off, manual peers, max connections. **Connect** turns off automatic outbound connections even if its list is empty. Saving an existing Connect configuration keeps any `addnode` entries written by hand in `bitcoin.conf`.
 - **RPC Settings** — RPC threads, work queue, server timeout, and the maximum number of RPC connections (64 by default; raise it if services that use Bitcoin stall).
 - **Other Settings** — ZMQ, txindex, block templates, the block weight reserved for a mining service's coinbase, coinstats index, block filters (BIP158/157), pruning, dbcache, wallet master switches, NAT-PMP, max upload target, and more.
 
