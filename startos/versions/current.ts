@@ -84,7 +84,7 @@ const fromKnots = {
 }
 
 export const current = VersionInfo.of({
-  version: '#knotssha:32.1:5',
+  version: '#knotssha:32.1:6',
   releaseNotes: {
     en_US: `Bitcoin Knots SHA256 32.1: Bitcoin Knots' relay and mining policy controls, with Knots' defaults, on Bitcoin Core 32.1. It follows the same chain as Bitcoin Core.
 
@@ -100,8 +100,10 @@ export const current = VersionInfo.of({
 - If Stop does not finish within 10 minutes before you update, restart the server and update once it is back up.
 - Bitcoin advertises a clearnet address to other nodes only when one is published on the Peer interface.
 - A health check that stops at "Bitcoin did not answer this check within a minute" (seen on Index Sync) now recovers on its own within about five minutes, instead of staying there until Bitcoin is restarted.
+- Bitcoin Knots SHA256 32.1.knots-sha256.20261130 brings in Bitcoin Knots 29.5.1's policy and fixes. A public key in a spent witness script now counts as a real key only if a signature was actually checked against it; otherwise it is charged as data. Transactions submitted together as a package can no longer create or spend the same script twice between them.
+- Bytes Per Sigop, Bytes Per Sigop Strict and Max Script Size now accept only values Bitcoin can start with. A saved value outside that range is changed on update to the value earlier versions actually used, so Bitcoin keeps starting and behaves as before.
 
-[Full release notes](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261113)`,
+[Full release notes](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     es_ES: `Bitcoin Knots SHA256 32.1: los controles de política de retransmisión y minería de Bitcoin Knots, con los valores predeterminados de Knots, sobre Bitcoin Core 32.1. Sigue la misma cadena que Bitcoin Core.
 
 - Las notificaciones ZeroMQ ahora solo son accesibles para otros servicios de este servidor, ya no desde su red local. Se eliminan las interfaces Bloque ZeroMQ y Transacción ZeroMQ; los servicios que usan ZeroMQ, como LND, no se ven afectados.
@@ -116,8 +118,10 @@ export const current = VersionInfo.of({
 - Si Detener no termina en 10 minutos antes de actualizar, reinicie el servidor y actualice cuando vuelva a estar en marcha.
 - Bitcoin anuncia una dirección clearnet a otros nodos solo cuando hay una publicada en la interfaz Peer.
 - Una comprobación de estado que se queda en "Bitcoin no respondió a esta comprobación en un minuto" (visto en Sincronización de índices) ahora se recupera sola en unos cinco minutos, en lugar de quedarse así hasta que se reinicia Bitcoin.
+- Bitcoin Knots SHA256 32.1.knots-sha256.20261130 incorpora la política y las correcciones de Bitcoin Knots 29.5.1. Una clave pública en un script de testigo gastado ahora cuenta como clave real solo si se comprobó de verdad una firma con ella; si no, se cobra como datos. Las transacciones enviadas juntas como paquete ya no pueden crear ni gastar el mismo script dos veces entre ellas.
+- Bytes por sigop, Bytes por sigop (estricto) y Tamaño máximo de script ahora solo aceptan valores con los que Bitcoin puede arrancar. Un valor guardado fuera de ese rango se cambia al actualizar al valor que usaban en realidad las versiones anteriores, de modo que Bitcoin sigue arrancando y se comporta como antes.
 
-[Notas completas de la versión](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261113)`,
+[Notas completas de la versión](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     de_DE: `Bitcoin Knots SHA256 32.1: die Richtlinien für Weiterleitung und Mining von Bitcoin Knots, mit den Standardwerten von Knots, auf Bitcoin Core 32.1. Es folgt derselben Chain wie Bitcoin Core.
 
 - ZeroMQ-Benachrichtigungen sind jetzt nur noch für andere Dienste auf diesem Server erreichbar, nicht mehr aus Ihrem lokalen Netzwerk. Die Schnittstellen ZeroMQ-Block und ZeroMQ-Transaktion wurden entfernt; Dienste, die ZeroMQ nutzen, etwa LND, sind nicht betroffen.
@@ -132,8 +136,10 @@ export const current = VersionInfo.of({
 - Wenn Stoppen vor dem Update nicht innerhalb von 10 Minuten abgeschlossen ist, starten Sie den Server neu und aktualisieren Sie, sobald er wieder läuft.
 - Bitcoin gibt anderen Knoten nur dann eine Clearnet-Adresse bekannt, wenn auf der Peer-Schnittstelle eine veröffentlicht ist.
 - Eine Zustandsprüfung, die bei „Bitcoin hat auf diese Prüfung nicht innerhalb einer Minute geantwortet“ stehen bleibt (gesehen bei Index-Synchronisierung), erholt sich jetzt innerhalb von etwa fünf Minuten von selbst, statt so zu bleiben, bis Bitcoin neu gestartet wird.
+- Bitcoin Knots SHA256 32.1.knots-sha256.20261130 übernimmt die Richtlinien und Korrekturen von Bitcoin Knots 29.5.1. Ein öffentlicher Schlüssel in einem ausgegebenen Witness-Skript zählt jetzt nur dann als echter Schlüssel, wenn tatsächlich eine Signatur gegen ihn geprüft wurde; sonst wird er als Daten berechnet. Transaktionen, die zusammen als Paket eingereicht werden, können untereinander nicht mehr dasselbe Skript zweimal erzeugen oder ausgeben.
+- Bytes pro Sigop, Bytes pro Sigop (streng) und Maximale Skriptgröße akzeptieren jetzt nur Werte, mit denen Bitcoin starten kann. Ein gespeicherter Wert außerhalb dieses Bereichs wird beim Update auf den Wert geändert, den frühere Versionen tatsächlich verwendet haben, sodass Bitcoin weiter startet und sich wie bisher verhält.
 
-[Vollständige Versionshinweise](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261113)`,
+[Vollständige Versionshinweise](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     pl_PL: `Bitcoin Knots SHA256 32.1: ustawienia zasad przekazywania i kopania z Bitcoin Knots, z domyślnymi wartościami Knots, na Bitcoin Core 32.1. Podąża za tym samym łańcuchem co Bitcoin Core.
 
 - Powiadomienia ZeroMQ są teraz dostępne tylko dla innych usług na tym serwerze, a nie z sieci lokalnej. Usunięto interfejsy Blok ZeroMQ i Transakcja ZeroMQ; usługi korzystające z ZeroMQ, takie jak LND, działają bez zmian.
@@ -148,8 +154,10 @@ export const current = VersionInfo.of({
 - Jeśli Zatrzymaj nie zakończy się w ciągu 10 minut przed aktualizacją, uruchom ponownie serwer i zaktualizuj, gdy znów będzie działał.
 - Bitcoin ogłasza innym węzłom adres clearnet tylko wtedy, gdy jest on opublikowany w interfejsie Peer.
 - Sprawdzenie stanu, które zatrzymuje się na „Bitcoin nie odpowiedział na to sprawdzenie w ciągu minuty” (widziane przy Synchronizacji indeksów), teraz samo wraca do normy w ciągu około pięciu minut, zamiast pozostawać tak do ponownego uruchomienia Bitcoin.
+- Bitcoin Knots SHA256 32.1.knots-sha256.20261130 wprowadza zasady i poprawki z Bitcoin Knots 29.5.1. Klucz publiczny w wydanym skrypcie witness liczy się teraz jako prawdziwy klucz tylko wtedy, gdy rzeczywiście sprawdzono względem niego podpis; w przeciwnym razie jest liczony jako dane. Transakcje przesłane razem jako pakiet nie mogą już między sobą dwa razy tworzyć ani wydawać tego samego skryptu.
+- Bajty na sigop, Bajty na sigop (ścisłe) i Maksymalny rozmiar skryptu przyjmują teraz tylko wartości, z którymi Bitcoin może się uruchomić. Zapisana wartość spoza tego zakresu jest przy aktualizacji zmieniana na wartość, której faktycznie używały wcześniejsze wersje, więc Bitcoin nadal się uruchamia i działa jak dotąd.
 
-[Pełne informacje o wydaniu](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261113)`,
+[Pełne informacje o wydaniu](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     fr_FR: `Bitcoin Knots SHA256 32.1 : les réglages de politique de relais et de minage de Bitcoin Knots, avec les valeurs par défaut de Knots, sur Bitcoin Core 32.1. Il suit la même chaîne que Bitcoin Core.
 
 - Les notifications ZeroMQ ne sont désormais accessibles qu’aux autres services de ce serveur, et non plus depuis votre réseau local. Les interfaces Bloc ZeroMQ et Transaction ZeroMQ sont supprimées ; les services qui utilisent ZeroMQ, comme LND, ne sont pas affectés.
@@ -164,8 +172,10 @@ export const current = VersionInfo.of({
 - Si Arrêter ne se termine pas en 10 minutes avant la mise à jour, redémarrez le serveur et mettez à jour une fois qu’il est de nouveau en marche.
 - Bitcoin n'annonce une adresse clearnet aux autres nœuds que lorsqu'une adresse est publiée sur l'interface Peer.
 - Une vérification d'état bloquée sur « Bitcoin n'a pas répondu à cette vérification en une minute » (vu sur Synchronisation des index) se rétablit désormais d'elle-même en cinq minutes environ, au lieu de rester ainsi jusqu'au redémarrage de Bitcoin.
+- Bitcoin Knots SHA256 32.1.knots-sha256.20261130 reprend la politique et les correctifs de Bitcoin Knots 29.5.1. Une clé publique dans un script de témoin dépensé ne compte désormais comme vraie clé que si une signature a réellement été vérifiée avec elle ; sinon elle est comptée comme des données. Les transactions soumises ensemble en paquet ne peuvent plus créer ou dépenser deux fois le même script entre elles.
+- Octets par sigop, Octets par sigop (strict) et Taille maximale des scripts n'acceptent désormais que des valeurs avec lesquelles Bitcoin peut démarrer. Une valeur enregistrée hors de cette plage est remplacée lors de la mise à jour par la valeur qu'utilisaient réellement les versions précédentes, afin que Bitcoin continue de démarrer et se comporte comme avant.
 
-[Notes de version complètes](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261113)`,
+[Notes de version complètes](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
   },
   migrations: {
     up: async () => {},
@@ -187,6 +197,7 @@ export const current = VersionInfo.of({
   },
 })
   // Bitcoin Core's 32.x version and its satisfies list; claim a revision only once every dependent-facing change up to it is here.
+  .satisfies('32.1:7')
   .satisfies('32.1:6')
   .satisfies('32.1:5')
   .satisfies('31.2:5')

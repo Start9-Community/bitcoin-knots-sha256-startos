@@ -13,6 +13,7 @@ import {
   rpccookiefile,
   zmqBundle,
 } from '../utils'
+import { UINT32_MAX, wrapUint32 } from '../uint32'
 
 // INI coercion helpers: INI parsing returns strings, with duplicate keys producing arrays.
 // Each uses .catch(undefined) to match the old optional(t) = t.optional().onMismatch(undefined)
@@ -36,6 +37,10 @@ const iniNumber = z
   .pipe(z.number())
   .optional()
   .catch(undefined)
+
+const iniUint32 = iniNumber.transform((v) =>
+  v === undefined ? undefined : wrapUint32(v),
+)
 
 const iniBoolean = z
   .union([
@@ -102,8 +107,8 @@ export const shape = z.looseObject({
   rejectparasites: iniBoolean,
   rejecttokens: iniBoolean,
   minrelaytxfee: iniNumber,
-  bytespersigop: iniNumber,
-  bytespersigopstrict: iniNumber,
+  bytespersigop: iniUint32,
+  bytespersigopstrict: iniUint32,
   limitancestorcount: iniNumber,
   // Removed in Core 31 (cluster mempool: -limitclustersize); the node ignores it, so it is not offered and a value on disk is dropped
   limitancestorsize: z.undefined().optional().catch(undefined),
@@ -111,7 +116,7 @@ export const shape = z.looseObject({
   // Removed in Core 31 (cluster mempool: -limitclustersize); the node ignores it, so it is not offered and a value on disk is dropped
   limitdescendantsize: z.undefined().optional().catch(undefined),
   permitbarepubkey: iniBoolean,
-  maxscriptsize: iniNumber,
+  maxscriptsize: iniUint32,
   datacarriercost: iniNumber,
   acceptnonstddatacarrier: iniBoolean,
   dustrelayfee: iniNumber,
@@ -411,6 +416,7 @@ export const fullConfigSpec = sdk.InputSpec.of({
     default: null,
     required: false,
     min: 0,
+    max: UINT32_MAX,
     integer: true,
     units: i18n('bytes'),
     footnote: `${i18n('Default')}: 20 bytes`,
@@ -460,6 +466,7 @@ export const fullConfigSpec = sdk.InputSpec.of({
     default: null,
     required: false,
     min: 0,
+    max: UINT32_MAX,
     integer: true,
     units: i18n('Bytes'),
     footnote: `${i18n('Default')}: 1650 Bytes`,
