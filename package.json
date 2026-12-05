@@ -1,11 +1,11 @@
 {
   "name": "knots-sha256-startos",
   "scripts": {
-    "test": "node --experimental-strip-types --test test/*.test.ts"
+    "test": "node --experimental-strip-types --test test/*.test.ts test/*.test.cjs"
   },
   "dependencies": {
     "@start9labs/start-sdk": "5.0.0",
-    "tor-startos": "github:Start9Labs/tor-startos#preview/sdk-5"
+    "tor-startos": "github:Start9Labs/tor-startos#next"
   },
   "overrides": {
     "@start9labs/start-sdk": "$@start9labs/start-sdk"
