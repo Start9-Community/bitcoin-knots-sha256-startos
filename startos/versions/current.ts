@@ -2,6 +2,7 @@ import { IMPOSSIBLE, T, VersionInfo } from '@start9labs/start-sdk'
 import { readFile, writeFile } from 'fs/promises'
 import { clearOnionTarget } from 'tor-startos/startos/utils/target'
 import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
+import { restoreLegacyNoLimit } from '../fileModels/bitcoinConfCodec'
 import { onionBinding } from '../init/onionTarget'
 import { sdk } from '../sdk'
 import { raiseDatacarriercost32 } from './v32.1_0'
@@ -60,10 +61,12 @@ const toCore = async ({ effects }: { effects: T.Effects }) => {
   const conf = await readFile(path, 'utf8')
   await writeFile(
     path,
-    conf
-      .split('\n')
-      .filter((line) => !knotsOnlyKey.test(line))
-      .join('\n'),
+    restoreLegacyNoLimit(
+      conf
+        .split('\n')
+        .filter((line) => !knotsOnlyKey.test(line))
+        .join('\n'),
+    ),
   )
   await clearOnionTarget(sdk, effects, onionBinding)
 }
