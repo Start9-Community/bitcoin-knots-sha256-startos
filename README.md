@@ -127,6 +127,12 @@ Three values are coerced rather than enforced: a `prune` target between 1 and th
 
 **An empty Connect list disables automatic outbound connections.** The file model reads `connect=` and `connect=0` as empty and saves the restriction as `noconnect=1`. Older revisions keep the flag on downgrade even though they do not show it in Peer Settings. An empty Add Node list does not restrict automatic connections. Saving an existing Connect configuration preserves hand-written `addnode=` entries. A blank `permitephemeral=`, which Knots reads as enabling every option, is written back as `permitephemeral=anchor,send,dust`.
 
+In the default section, a negating `noconnect` discards earlier `connect` targets, not later ones. Knots treats `noconnect=0` as a target, not a negation. The file model preserves that hidden target while the visible Connect list is unchanged.
+
+Modeled booleans and `blockfilterindex` in this file’s default section use Knots’ first effective value after the last negation. An unrelated save keeps a final negation so a later `includeconf` value can still apply. Pruning writes an explicit `txindex=0` instead.
+
+An unrelated save preserves the block filter index’s all-types or named-filter mode. It leaves `blockfilterindex` and `disablewallet` unset when absent from the main file, so an included assignment can still apply.
+
 ### i2pd.conf
 
 Written at init, which is what makes most of it yours. `merge` fills in missing keys from their defaults and repairs invalid ones; a valid value you set survives — `bandwidth` accepts `L`, `O`, `P`, `X`, or a number in KB/s. The one exception, once: the release that raised the shipped bandwidth default from `L` to `O` also raises an existing `bandwidth = L` in a single migration write, because the package cannot tell its own old default from a hand-set `L`. That release's notes disclose it; any value set afterwards, `L` included, sticks.
@@ -306,7 +312,7 @@ Out of IBD it reads `loading`, "Catching up: N blocks behind", when the best hea
 
 **`i2pd` is the one check written to distinguish "slow" from "never".** Everything reads as starting during the five-minute grace period. Past it, an empty network database means the router never reached a reseed server and will not recover on its own; a reported router error status is surfaced with its number; and a router that has reseeded but built no tunnels yet reports `starting`, because that one does resolve itself.
 
-**It fails closed.** A reply the router cannot answer properly — a JSON-RPC error object rather than a result — carries no numbers, and every comparison above is false against nothing, so such a reply used to fall through to success on a router that had told it nothing. It now reports `starting` until there is a real answer. That matters because the check queries `RouterInfo` without authenticating, which i2pd accepts only because it never validates the token it issues; if it ever starts validating, every reply becomes an error object.
+**It fails closed.** The check authenticates on the loopback I2PControl port using the password as i2pd reads it from `i2pd.conf`. It reuses the token and authenticates again if i2pd rejects it after expiration or a restart. Without a router status, the check reports `starting`, not success.
 
 The empty-network-database case is usually not an I2P fault. Reseeding resolves hostnames over the container's resolver, which is the only thing on the node that does — bitcoind resolves through Tor's SOCKS proxy — so a server whose resolver is not answering breaks I2P alone and looks like an I2P bug. `start-cli package attach bitcoind -- sh -c 'getent hosts start9.com'` separates the two: an instant failure is a resolver that is not there, a slow one is upstream servers that are not answering. The same fault shows up in the service logs as bitcoind repeating `Couldn't listen: Cannot connect to 127.0.0.1:7656`, which is the SAM bridge, not the resolver, but the same root cause — i2pd logs at `warn`, so its own account of the failure is in those logs too.
 

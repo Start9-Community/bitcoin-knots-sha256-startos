@@ -104,6 +104,8 @@ export const current = VersionInfo.of({
 - Bitcoin advertises a clearnet address to other nodes only when one is published on the Peer interface.
 - Bitcoin Knots SHA256 32.1.knots-sha256.20261130 brings in Bitcoin Knots 29.5.1's policy and fixes. Under the default policy, a public key in a spent witness script now counts as data unless a signature verifies against it.
 - Stopping Bitcoin no longer waits for a health check to finish.
+- An empty Connect list in Peer Settings turns off automatic outbound connections.
+- The built-in I2P router now uses i2pd 3.0.
 
 [Full release notes](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     es_ES: `Bitcoin Knots SHA256 32.1: los controles de política de retransmisión y minería de Bitcoin Knots, con los valores predeterminados de Knots, sobre Bitcoin Core 32.1. Sigue la misma cadena que Bitcoin Core.
@@ -121,6 +123,8 @@ export const current = VersionInfo.of({
 - Bitcoin anuncia una dirección clearnet a otros nodos solo cuando hay una publicada en la interfaz Peer.
 - Bitcoin Knots SHA256 32.1.knots-sha256.20261130 incorpora la política y las correcciones de Bitcoin Knots 29.5.1. Con la política predeterminada, una clave pública en un script de testigo gastado ahora cuenta como datos salvo que se verifique correctamente una firma con esa clave.
 - Al detener Bitcoin ya no se espera a que termine una comprobación de estado en curso.
+- Una lista vacía en el modo Conectar de los ajustes de pares desactiva las conexiones salientes automáticas.
+- El enrutador I2P integrado ahora usa i2pd 3.0.
 
 [Notas completas de la versión](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     de_DE: `Bitcoin Knots SHA256 32.1: die Richtlinien für Weiterleitung und Mining von Bitcoin Knots, mit den Standardwerten von Knots, auf Bitcoin Core 32.1. Es folgt derselben Chain wie Bitcoin Core.
@@ -138,6 +142,8 @@ export const current = VersionInfo.of({
 - Bitcoin gibt anderen Knoten nur dann eine Clearnet-Adresse bekannt, wenn auf der Peer-Schnittstelle eine veröffentlicht ist.
 - Bitcoin Knots SHA256 32.1.knots-sha256.20261130 übernimmt die Richtlinien und Korrekturen von Bitcoin Knots 29.5.1. Nach der Standardrichtlinie zählt ein öffentlicher Schlüssel in einem ausgegebenen Witness-Skript jetzt als Daten, sofern nicht eine Signatur mit diesem Schlüssel erfolgreich geprüft wird.
 - Beim Stoppen wartet Bitcoin nicht mehr auf den Abschluss einer laufenden Zustandsprüfung.
+- Eine leere Liste im Modus Verbinden deaktiviert automatische ausgehende Verbindungen.
+- Der integrierte I2P-Router verwendet jetzt i2pd 3.0.
 
 [Vollständige Versionshinweise](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     pl_PL: `Bitcoin Knots SHA256 32.1: ustawienia zasad przekazywania i kopania z Bitcoin Knots, z domyślnymi wartościami Knots, na Bitcoin Core 32.1. Podąża za tym samym łańcuchem co Bitcoin Core.
@@ -155,6 +161,8 @@ export const current = VersionInfo.of({
 - Bitcoin ogłasza innym węzłom adres clearnet tylko wtedy, gdy jest on opublikowany w interfejsie Peer.
 - Bitcoin Knots SHA256 32.1.knots-sha256.20261130 wprowadza zasady i poprawki z Bitcoin Knots 29.5.1. Przy domyślnych zasadach klucz publiczny w wydanym skrypcie witness jest teraz liczony jako dane, chyba że podpis zostanie poprawnie zweryfikowany za pomocą tego klucza.
 - Zatrzymanie Bitcoina nie czeka już na zakończenie trwającej kontroli stanu.
+- Pusta lista w trybie Połącz wyłącza automatyczne połączenia wychodzące.
+- Wbudowany router I2P korzysta teraz z i2pd 3.0.
 
 [Pełne informacje o wydaniu](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     fr_FR: `Bitcoin Knots SHA256 32.1 : les réglages de politique de relais et de minage de Bitcoin Knots, avec les valeurs par défaut de Knots, sur Bitcoin Core 32.1. Il suit la même chaîne que Bitcoin Core.
@@ -172,6 +180,8 @@ export const current = VersionInfo.of({
 - Bitcoin n'annonce une adresse clearnet aux autres nœuds que lorsqu'une adresse est publiée sur l'interface Peer.
 - Bitcoin Knots SHA256 32.1.knots-sha256.20261130 reprend la politique et les correctifs de Bitcoin Knots 29.5.1. Avec la politique par défaut, une clé publique dans un script de témoin dépensé est désormais comptée comme des données, sauf si une signature a été vérifiée avec cette clé.
 - L'arrêt de Bitcoin n'attend plus la fin d'un contrôle d'état en cours.
+- Une liste vide en mode Connecter désactive les connexions sortantes automatiques.
+- Le routeur I2P intégré utilise désormais i2pd 3.0.
 
 [Notes de version complètes](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
   },
