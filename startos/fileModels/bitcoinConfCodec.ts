@@ -12,7 +12,8 @@ const INT64_MAX = -INT64_MIN - 1n
 
 // The legacy node's saturating decimal int64 parsing.
 function legacyInt64(value: string): bigint {
-  const n = BigInt(/^[+-]?[0-9]+/.exec(value)?.[0] ?? '0')
+  const prefix = /^[ \t\r\n\v\f]*([+-]?[0-9]+)/.exec(value)?.[1]
+  const n = BigInt(prefix ?? '0')
   return n < INT64_MIN ? INT64_MIN : n > INT64_MAX ? INT64_MAX : n
 }
 
@@ -22,7 +23,7 @@ function legacyUint32(value: string): string {
 
 // The node's boolean reading of a config value.
 export const configFlag = (value: string) =>
-  value === '' || legacyInt64(value.replace(/^[ \t\r\n\v\f]+/, '')) !== 0n
+  value === '' || legacyInt64(value) !== 0n
 
 function scopedOption(key: string, section?: string) {
   const dot = section ? -1 : key.indexOf('.')
