@@ -970,7 +970,16 @@ export const fullConfigSpec = sdk.InputSpec.of({
   }),
 })
 
-const noAutomaticPeers = '0'
+const noConnect = '1'
+const connectZero = '0'
+
+type ConnectOptions = { connect?: unknown; noconnect?: unknown }
+
+const hasNoConnect = (options?: ConnectOptions) =>
+  options?.connect === undefined && options?.noconnect === noConnect
+
+const usesConnect = (options?: ConnectOptions) =>
+  options?.connect !== undefined || hasNoConnect(options)
 
 // Knots reads a blank permitephemeral as true, which enables every option.
 const allEphemeral = 'anchor,send,dust'
@@ -1042,8 +1051,6 @@ function fileToForm(
     onlynet,
     v2transport,
     privatebroadcast,
-    connect,
-    addnode,
     maxconnections,
     blocksonly,
     // RPC
@@ -1053,7 +1060,10 @@ function fileToForm(
     rpcmaxconnections,
   } = input
 
-  const peers = nonEmptyPeers(connect ?? addnode)
+  const connectMode = usesConnect(input)
+  const peers = connectMode
+    ? nonEmptyPeers(input.connect).filter((peer) => peer !== connectZero)
+    : nonEmptyPeers(input.addnode)
 
   return {
     raw: input ?? {},
@@ -1137,14 +1147,8 @@ function fileToForm(
     v2transport,
     privatebroadcast,
     connectpeer: {
-      selection:
-        connect !== undefined ? ('connect' as const) : ('addnode' as const),
-      value: {
-        peers:
-          connect !== undefined
-            ? peers.filter((peer) => peer !== noAutomaticPeers)
-            : peers,
-      },
+      selection: connectMode ? 'connect' : 'addnode',
+      value: { peers },
     },
     maxconnections,
     blocksonly,
@@ -1248,8 +1252,8 @@ function formToFile(
   const addnode =
     connectpeer?.selection === 'addnode'
       ? peers
-      : connect && raw?.connect !== undefined
-        ? nonEmptyPeers([raw.addnode ?? []].flat())
+      : connect && usesConnect(raw)
+        ? nonEmptyPeers(raw?.addnode)
         : undefined
 
   return {
@@ -1358,8 +1362,14 @@ function formToFile(
     i2psam: keepsI2p && !dropI2p ? i2PSamAddress : raw?.i2psam,
     maxconnections: maxconnections ?? undefined,
     blocksonly: blocksonly ?? undefined,
-    // An empty Connect list still disables automatic peer discovery.
-    connect: connect && !connect.length ? [noAutomaticPeers] : connect,
+    connect: connect?.length ? connect : undefined,
+    // Older package revisions cannot read connect=0.
+    noconnect:
+      connect && !connect.length
+        ? noConnect
+        : hasNoConnect(raw)
+          ? undefined
+          : raw?.noconnect,
     addnode,
 
     // RPC
