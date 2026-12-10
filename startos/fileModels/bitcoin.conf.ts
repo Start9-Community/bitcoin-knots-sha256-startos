@@ -16,6 +16,7 @@ import {
 } from '../utils'
 import {
   configFlag,
+  configInteger,
   fromBitcoinConf,
   toBitcoinConf,
   UINT32_MAX,
@@ -36,16 +37,20 @@ const iniStringArray = z
   .optional()
   .catch(undefined)
 
-const iniNumber = z
-  .union([
-    z.string().transform(Number),
-    // The node reads a double negation as 1. A negation reads as unset.
-    z.literal(true).transform(Number),
-    z.number(),
-  ])
-  .pipe(z.number())
-  .optional()
-  .catch(undefined)
+const iniNumeric = (parse: (value: string) => number) =>
+  z
+    .union([
+      z.string().transform(parse),
+      // The node reads a double negation as 1. A negation reads as unset.
+      z.literal(true).transform(Number),
+      z.number(),
+    ])
+    .pipe(z.number())
+    .optional()
+    .catch(undefined)
+
+const iniNumber = iniNumeric(Number)
+const iniInteger = iniNumeric(configInteger)
 
 const iniBoolean = z
   .union([
@@ -96,39 +101,39 @@ const coreScalarShape = {
     .catch(undefined),
   peerblockfilters: iniBoolean,
   natpmp: iniBoolean,
-  rpcservertimeout: iniNumber,
-  rpcthreads: iniNumber,
-  rpcworkqueue: iniNumber,
-  rpcmaxconnections: iniNumber,
-  maxmempool: iniNumber,
-  mempoolexpiry: iniNumber,
-  datacarriersize: iniNumber,
+  rpcservertimeout: iniInteger,
+  rpcthreads: iniInteger,
+  rpcworkqueue: iniInteger,
+  rpcmaxconnections: iniInteger,
+  maxmempool: iniInteger,
+  mempoolexpiry: iniInteger,
+  datacarriersize: iniInteger,
   minrelaytxfee: iniNumber,
-  bytespersigop: iniNumber,
-  bytespersigopstrict: iniNumber,
-  limitancestorcount: iniNumber,
-  limitdescendantcount: iniNumber,
-  maxscriptsize: iniNumber,
+  bytespersigop: iniInteger,
+  bytespersigopstrict: iniInteger,
+  limitancestorcount: iniInteger,
+  limitdescendantcount: iniInteger,
+  maxscriptsize: iniInteger,
   datacarriercost: iniNumber,
   dustrelayfee: iniNumber,
-  maxtxlegacysigops: iniNumber,
-  minrelaycoinblocks: iniNumber,
-  minrelaymaturity: iniNumber,
+  maxtxlegacysigops: iniInteger,
+  minrelaycoinblocks: iniInteger,
+  minrelaymaturity: iniInteger,
   discardfee: iniNumber,
-  dbcache: iniNumber,
-  dbbatchsize: iniNumber,
-  blockmaxsize: iniNumber,
-  blockmaxweight: iniNumber,
-  blockreconstructionextratxn: iniNumber,
-  blockreconstructionextratxnsize: iniNumber,
-  softwareexpiry: iniNumber,
-  blockreservedweight: iniNumber,
+  dbcache: iniInteger,
+  dbbatchsize: iniInteger,
+  blockmaxsize: iniInteger,
+  blockmaxweight: iniInteger,
+  blockreconstructionextratxn: iniInteger,
+  blockreconstructionextratxnsize: iniInteger,
+  softwareexpiry: iniInteger,
+  blockreservedweight: iniInteger,
   maxuploadtarget: z.union([z.string().regex(/^\d+[kKmMgGtT]$/), iniNumber]),
-  maxconnections: iniNumber.transform((v) =>
+  maxconnections: iniInteger.transform((v) =>
     v !== undefined && v < minConnections ? minConnections : v,
   ),
   // An archival prefill preserves a negation’s include precedence.
-  prune: iniNumber.transform((v = archivalPrune) =>
+  prune: iniInteger.transform((v = archivalPrune) =>
     v > manualPrune && v < minPrune ? minPrune : v,
   ),
 }

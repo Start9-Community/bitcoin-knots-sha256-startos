@@ -21,6 +21,9 @@ function legacyUint32(value: string): string {
   return BigInt.asUintN(UINT32_BITS, legacyInt64(value)).toString()
 }
 
+// The node's integer reading of a config value.
+export const configInteger = (value: string) => Number(legacyInt64(value))
+
 // The node's boolean reading of a config value.
 export const configFlag = (value: string) =>
   value === '' || legacyInt64(value) !== 0n
