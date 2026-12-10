@@ -356,11 +356,24 @@ test('I2PControl reads a hand-written password up to the comment', () => {
   assert.equal(readI2pControlPassword('i2pcontrol.password=\n'), '')
 })
 
-test('Wallet actions follow the running node, then the main file', () => {
-  const { walletDisabled } = require('../startos/utils.ts')
-  assert.equal(walletDisabled(false, undefined), true)
-  assert.equal(walletDisabled(true, true), false)
-  assert.equal(walletDisabled(null, true), true)
-  assert.equal(walletDisabled(null, undefined), false)
-  assert.equal(walletDisabled(undefined, false), false)
+test('Wallet actions require a successful listwallets response', () => {
+  const {
+    walletBlockReason,
+    walletRpcAvailability,
+  } = require('../startos/utils.ts')
+  const reason = (exitCode, stdout, stderr = '') =>
+    walletBlockReason(walletRpcAvailability({ exitCode, stdout, stderr }))
+
+  assert.equal(reason(0, '[]'), null)
+  assert.equal(reason(0, '["coin"]'), null)
+  assert.equal(
+    reason(89, '', 'error code: -32601\nerror message:\nMethod not found\n'),
+    'Wallet is disabled',
+  )
+  assert.equal(reason(null, ''), 'The Bitcoin RPC Interface is not ready')
+  assert.equal(reason(0, '{}'), 'The Bitcoin RPC Interface is not ready')
+  assert.equal(
+    reason(28, '', 'error code: -28\nerror message:\nLoading block index'),
+    'The Bitcoin RPC Interface is not ready',
+  )
 })

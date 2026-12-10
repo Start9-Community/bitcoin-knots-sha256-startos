@@ -1,4 +1,3 @@
-import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
 import { sdk } from '../sdk'
 import {
   assertNonemptyWalletSendFee,
@@ -36,8 +35,6 @@ export const sendAllCoin = sdk.Action.withInput(
 
   // metadata
   async ({ effects }) => {
-    const conf = (await bitcoinConfFile.read().const(effects))!
-
     return {
       name: i18n('Send All Coins'),
       description: i18n('Send all coins to a Bitcoin address.'),
@@ -47,7 +44,7 @@ export const sendAllCoin = sdk.Action.withInput(
       ),
       allowedStatuses: 'only-running',
       group: i18n('Wallet'),
-      visibility: await walletVisibility(effects, conf?.raw?.disablewallet),
+      visibility: await walletVisibility(effects),
     }
   },
 

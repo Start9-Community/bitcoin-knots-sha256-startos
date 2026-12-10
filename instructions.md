@@ -59,7 +59,7 @@ The update reattaches existing peer addresses to the current peer interface thro
 
 ### Wallet (on-node wallets)
 
-When wallets are not disabled, the node ships with a basic wallet toolkit you can drive from actions:
+These actions become available once the running node confirms wallet RPCs are enabled:
 
 - **Select Wallet** — choose which wallet the other Wallet actions operate on. It defaults to `coin`, and the dropdown also lists wallets created by dependent services such as BTCPay Server/NBXplorer (including bitcoind's unnamed default wallet).
 - **Get Address**, **Get Balance**, **Send Coins**, **Send All Coins**, **Sign Message**. A sent transaction can't be reversed, so check the address and amount before you submit.
@@ -80,7 +80,7 @@ Every action above acts on the currently selected wallet, so if you run more tha
 
 ### Advanced
 
-- **Download UTXO Snapshot (assumeutxo)** — fast-sync from a recent UTXO snapshot; available while running, hidden once fully synced. The URL must be a direct `https://` link to a `.dat` snapshot file, and the download needs 11 GiB of free disk space. Bitcoin reaches the tip quickly, then downloads and validates the older blocks in the background; the **Background Validation** health check tracks that, and services that read the whole chain, such as Electrum servers, can't index until it finishes. Not offered on a pruned node with the block filter or coin stats index on (a Bitcoin Core 32.1 bug stops the node at the end of background validation).
+- **Download UTXO Snapshot (assumeutxo)** — fast-sync from a recent UTXO snapshot; available while running, hidden once fully synced. The URL must be a direct `https://` link to a `.dat` snapshot file, and the download needs 11 GiB of free disk space. Bitcoin reaches the tip quickly, then downloads and validates the older blocks in the background; the **Background Validation** health check tracks that, and services that read the whole chain, such as Electrum servers, can't index until it finishes. The action waits for the running node to confirm its pruning and index settings. It is not offered on a pruned node with the block filter or coin stats index on (a Bitcoin Core 32.1 bug stops the node at the end of background validation).
 - **Runtime Information** — connection count, block height, sync progress, soft-fork status, and (when enabled) the IPC socket path.
 - **Enable IPC** — toggle the experimental multiprocess IPC socket. Toggling switches the running binary and the action restarts Bitcoin to apply the change; leave it off unless an integration you're using calls for it.
 

@@ -1,4 +1,3 @@
-import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
 import { sdk } from '../sdk'
 import {
   ensureWalletLoaded,
@@ -16,15 +15,13 @@ export const getbalance = sdk.Action.withoutInput(
 
   // metadata
   async ({ effects }) => {
-    const conf = (await bitcoinConfFile.read().const(effects))!
-
     return {
       name: i18n('Get Balance'),
       description: i18n('Get the balance of your Bitcoin wallet.'),
       warning: null,
       allowedStatuses: 'only-running',
       group: i18n('Wallet'),
-      visibility: await walletVisibility(effects, conf?.raw?.disablewallet),
+      visibility: await walletVisibility(effects),
     }
   },
 

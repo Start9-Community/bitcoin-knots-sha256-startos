@@ -10,12 +10,13 @@ import { CHURN_FAMILY_COUNT, i2pdLogFilter } from './i2pdLogFilter'
 import { sdk } from './sdk'
 import { snapshotBlockedOnNode } from './snapshotGuard'
 import {
-  bitcoinCliArgs,
   bitcoinMounts,
   ChainTip,
   GetChainstates,
   GetBlockchainInfo,
   GetNetworkInfo,
+  listWalletsArgs,
+  localBitcoinCliArgs,
   peerPortOnion,
   peerPortOnionLoopback,
   rootDir,
@@ -26,6 +27,7 @@ import {
   rpcPruneName,
   rpcVolumeId,
   ipcSocketPath,
+  walletRpcAvailability,
 } from './utils'
 
 const i2pControlRpc = (
@@ -138,11 +140,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
   if (!store) {
     throw new Error('No store')
   }
-  if (store.snapshotBlockedByNode !== null || store.walletRpcAvailable !== null)
-    await storeJson.merge(effects, {
-      snapshotBlockedByNode: null,
-      walletRpcAvailable: null,
-    })
+  await storeJson.merge(effects, {
+    snapshotBlockedByNode: null,
+    walletRpcAvailable: null,
+  })
   // get bitcoin.conf and watch for changes
   const bitcoinConf = await bitcoinConfFile.read().const(effects)
   if (!bitcoinConf) {
@@ -244,8 +245,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     try {
       const res = await bitcoindSub.exec(
         [
-          ...bitcoinCliArgs(),
-          '-rpcconnect=127.0.0.1',
+          ...localBitcoinCliArgs(),
           // Caps a slow node's answer below bitcoin-cli's 15-minute default.
           '-rpcclienttimeout=50',
           ...cmd,
@@ -273,37 +273,16 @@ export const main = sdk.setupMain(async ({ effects }) => {
     }
   }
 
-  /** Records the running node's snapshot and wallet state for the action guards. Never affects health. */
-  const recordNodeState = async (
+  const recordNodeState = (
     signal: AbortSignal,
-    indexes: Record<string, unknown>,
-  ) => {
-    const chain = await probe<GetBlockchainInfo>(signal, 'getblockchaininfo')
-    const wallets = await bitcoindSub
-      .exec([...bitcoinCliArgs(), '-rpcconnect=127.0.0.1', 'listwallets'], {
-        abort: signal,
-      })
-      .catch(() => null)
-    const update: {
-      snapshotBlockedByNode?: boolean
-      walletRpcAvailable?: boolean
-    } = {}
-    if ('value' in chain)
-      update.snapshotBlockedByNode = snapshotBlockedOnNode(
-        chain.value.pruned,
-        indexes,
-      )
-    if (wallets?.exitCode === 0) update.walletRpcAvailable = true
-    else if (/error code: -32601\b/.test(String(wallets?.stderr ?? '')))
-      update.walletRpcAvailable = false
-    const current = await storeJson.read().once()
-    if (
-      Object.entries(update).some(
-        ([key, value]) => current?.[key as keyof typeof update] !== value,
-      )
+    key: 'snapshotBlockedByNode' | 'walletRpcAvailable',
+    value: boolean | null,
+  ) =>
+    storeJson.update(effects, (current) =>
+      signal.aborted || !current || current[key] === value
+        ? null
+        : { ...current, [key]: value },
     )
-      await storeJson.merge(effects, update)
-  }
 
   /**
    * ======================== Daemons ========================
@@ -588,6 +567,25 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       requires: ['sync-progress', 'background-validation'],
     })
+    .addHealthCheck('wallet-rpc-state', {
+      ready: {
+        display: null,
+        trigger: sdk.trigger.statusTrigger(Infinity, {
+          starting: 5_000,
+          failure: 5_000,
+        }),
+        fn: async (signal) => {
+          const res = await bitcoindSub.exec(listWalletsArgs(), {
+            abort: signal,
+          })
+          const available = walletRpcAvailability(res)
+          if (available === null) return startingResult(res)
+          await recordNodeState(signal, 'walletRpcAvailable', available)
+          return { result: 'success' as const, message: null }
+        },
+      },
+      requires: ['bitcoind'],
+    })
     /**
      * Secondary indexes are built by a background thread that sync-progress
      * cannot see: enabling one on an already-synced node starts a backfill
@@ -608,7 +606,16 @@ export const main = sdk.setupMain(async ({ effects }) => {
             Record<string, { synced: boolean; best_block_height: number }>
           >(signal, 'getindexinfo')
           if ('health' in res) return res.health
-          await recordNodeState(signal, res.value).catch(console.error)
+          const tipRes = await probe<GetBlockchainInfo>(
+            signal,
+            'getblockchaininfo',
+          )
+          if ('value' in tipRes)
+            await recordNodeState(
+              signal,
+              'snapshotBlockedByNode',
+              snapshotBlockedOnNode(tipRes.value.pruned, res.value),
+            ).catch(console.error)
 
           const entries = Object.entries(res.value)
 
@@ -629,12 +636,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
               message: i18n('All enabled indexes are up to date'),
             }
 
-          const tipRes = await probe<GetBlockchainInfo>(
-            signal,
-            'getblockchaininfo',
-          )
           if ('health' in tipRes) return tipRes.health
-
           const tip = tipRes.value.blocks
 
           return {

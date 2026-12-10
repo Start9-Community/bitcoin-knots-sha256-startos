@@ -189,7 +189,45 @@ export function bitcoinCliArgs(opts: { wallet?: string } = {}): string[] {
   return ['bitcoin-cli', ...rpcArgs(opts)]
 }
 
-/** Historical hardcoded wallet name used by the Wallet-group Actions. */
+export const localBitcoinCliArgs = () => [
+  ...bitcoinCliArgs(),
+  '-rpcconnect=127.0.0.1',
+]
+
+export const listWalletsArgs = () => [...localBitcoinCliArgs(), 'listwallets']
+
+type BitcoinCliResult = { exitCode: number | null; stderr: string | Buffer }
+
+export function bitcoinCliErrorCode(result: BitcoinCliResult): number | null {
+  if (!result.exitCode) return null
+  const code = /^error code: (-\d+)$/m.exec(String(result.stderr))?.[1]
+  return code === undefined ? null : Number(code)
+}
+
+export function parseWalletList(stdout: string | Buffer): string[] {
+  const wallets: unknown = JSON.parse(String(stdout))
+  if (
+    !Array.isArray(wallets) ||
+    wallets.some((name) => typeof name !== 'string')
+  )
+    throw new Error('Invalid listwallets response')
+  return wallets
+}
+
+/** Null when the RPC response does not establish wallet availability. */
+export function walletRpcAvailability(
+  result: BitcoinCliResult & { stdout: string | Buffer },
+): boolean | null {
+  if (bitcoinCliErrorCode(result) === -32601) return false
+  if (result.exitCode !== 0) return null
+  try {
+    parseWalletList(result.stdout)
+    return true
+  } catch {
+    return null
+  }
+}
+
 export const defaultWalletName = 'coin'
 
 function walletSendFeeError(): string {
@@ -234,26 +272,22 @@ export async function getSelectedWallet(effects?: T.Effects): Promise<string> {
   )
 }
 
-/** Whether the Wallet actions are disabled: the running node's wallet RPCs when known, else the main file's disablewallet. */
-export const walletDisabled = (
-  walletRpcAvailable: boolean | null | undefined,
-  disablewallet: boolean | null | undefined,
-): boolean =>
-  walletRpcAvailable === null || walletRpcAvailable === undefined
-    ? !!disablewallet
-    : !walletRpcAvailable
+export const walletBlockReason = (available: boolean | null) =>
+  available === true
+    ? null
+    : available === false
+      ? ('Wallet is disabled' as const)
+      : ('The Bitcoin RPC Interface is not ready' as const)
 
-/** Visibility for every Wallet-group action; subscribes to the probed wallet state. */
+/** Wallet actions require confirmed RPC availability for this run. */
 export async function walletVisibility(
   effects: T.Effects,
-  disablewallet: boolean | null | undefined,
 ): Promise<'enabled' | { disabled: string }> {
   const available = await storeJson
     .read((s) => s.walletRpcAvailable)
     .const(effects)
-  return walletDisabled(available, disablewallet)
-    ? { disabled: i18n('Wallet is disabled') }
-    : 'enabled'
+  const reason = walletBlockReason(available)
+  return reason ? { disabled: i18n(reason) } : 'enabled'
 }
 
 /** True if `name` is safe to embed in a filesystem path under the datadir.

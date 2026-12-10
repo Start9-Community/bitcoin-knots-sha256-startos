@@ -1,13 +1,15 @@
-import { bitcoinConfFile } from '../fileModels/bitcoin.conf'
 import { sdk } from '../sdk'
 import { storeJson } from '../fileModels/store.json'
 import {
+  bitcoinCliErrorCode,
   defaultWalletName,
   getSelectedWallet,
   isPathSafeWalletName,
+  listWalletsArgs,
+  localBitcoinCliArgs,
+  parseWalletList,
   resolveWalletDir,
   rootDir,
-  rpcArgs,
   walletVisibility,
 } from '../utils'
 import { i18n } from '../i18n'
@@ -18,8 +20,6 @@ export const removewallet = sdk.Action.withoutInput(
 
   // metadata
   async ({ effects }) => {
-    const conf = (await bitcoinConfFile.read().const(effects))!
-
     return {
       name: i18n('Remove wallet'),
       description: i18n('Remove the wallet in Bitcoin Knots'),
@@ -28,7 +28,7 @@ export const removewallet = sdk.Action.withoutInput(
       ),
       allowedStatuses: 'only-running',
       group: i18n('Wallet'),
-      visibility: await walletVisibility(effects, conf?.raw?.disablewallet),
+      visibility: await walletVisibility(effects),
     }
   },
 
@@ -65,7 +65,18 @@ export const removewallet = sdk.Action.withoutInput(
         .mountAssets({ subpath: null, mountpoint }),
       'Remove wallet',
       async (subc) => {
-        await subc.exec(['bitcoin-cli', ...rpcArgs(), 'unloadwallet', wallet])
+        const unload = await subc.exec([
+          ...localBitcoinCliArgs(),
+          'unloadwallet',
+          wallet,
+        ])
+        if (bitcoinCliErrorCode(unload) === -18) {
+          // A wallet restriction also returns -18.
+          const { stdout } = await subc.execFail(listWalletsArgs())
+          if (parseWalletList(stdout).includes(wallet)) unload.throw()
+        } else {
+          unload.throw()
+        }
 
         const walletDir = await resolveWalletDir(subc, wallet)
         return await subc.execFail(['rm', '-rf', walletDir])
