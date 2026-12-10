@@ -38,16 +38,14 @@ const iniStringArray = z
 
 const iniNumber = z
   .union([
-    z.array(z.string()).transform((a) => Number(a.at(-1))),
     z.string().transform(Number),
+    // The node reads a double negation as 1. A negation reads as unset.
+    z.literal(true).transform(Number),
     z.number(),
   ])
   .pipe(z.number())
   .optional()
   .catch(undefined)
-
-// The node honors the first occurrence of a scalar config option.
-const iniUint32 = z.preprocess((v) => (Array.isArray(v) ? v[0] : v), iniNumber)
 
 const iniBoolean = z
   .union([
@@ -57,6 +55,12 @@ const iniBoolean = z
   ])
   .optional()
   .catch(undefined)
+
+export const minPrune = 550
+// Upstream's 16 lets one dependent's idle keep-alive connections lock out every other RPC client.
+export const defaultRpcMaxConnections = 64
+// Peer-local dependents must retain eviction capacity under Core's 50% relay quota.
+export const minConnections = 53
 
 const coreScalarShape = {
   persistmempool: iniBoolean,
@@ -90,15 +94,41 @@ const coreScalarShape = {
     .catch(undefined),
   peerblockfilters: iniBoolean,
   natpmp: iniBoolean,
+  rpcservertimeout: iniNumber,
+  rpcthreads: iniNumber,
+  rpcworkqueue: iniNumber,
+  rpcmaxconnections: iniNumber,
+  maxmempool: iniNumber,
+  mempoolexpiry: iniNumber,
+  datacarriersize: iniNumber,
+  minrelaytxfee: iniNumber,
+  bytespersigop: iniNumber,
+  bytespersigopstrict: iniNumber,
+  limitancestorcount: iniNumber,
+  limitdescendantcount: iniNumber,
+  maxscriptsize: iniNumber,
+  datacarriercost: iniNumber,
+  dustrelayfee: iniNumber,
+  maxtxlegacysigops: iniNumber,
+  minrelaycoinblocks: iniNumber,
+  minrelaymaturity: iniNumber,
+  discardfee: iniNumber,
+  dbcache: iniNumber,
+  dbbatchsize: iniNumber,
+  blockmaxsize: iniNumber,
+  blockmaxweight: iniNumber,
+  blockreconstructionextratxn: iniNumber,
+  blockreconstructionextratxnsize: iniNumber,
+  softwareexpiry: iniNumber,
+  blockreservedweight: iniNumber,
+  maxuploadtarget: iniNumber,
+  maxconnections: iniNumber.transform((v) =>
+    v !== undefined && v < minConnections ? minConnections : v,
+  ),
+  prune: iniNumber.transform((v = 0) => (v > 0 && v < minPrune ? minPrune : v)),
 }
 
 const coreScalars: ReadonlySet<string> = new Set(Object.keys(coreScalarShape))
-
-export const minPrune = 550
-// Upstream's 16 lets one dependent's idle keep-alive connections lock out every other RPC client.
-export const defaultRpcMaxConnections = 64
-// Peer-local dependents must retain eviction capacity under Core's 50% relay quota.
-export const minConnections = 53
 
 const validNets = ['ipv4', 'ipv6', 'onion', 'i2p'] as const
 const onlyNetOption = z.enum(validNets)
@@ -133,33 +163,15 @@ export const shape = z.looseObject({
 
   // RPC
   rpcauth: iniStringArray,
-  rpcservertimeout: iniNumber,
-  rpcthreads: iniNumber,
-  rpcworkqueue: iniNumber,
-  rpcmaxconnections: iniNumber,
   deprecatedrpc: z.literal('create_bdb').catch('create_bdb'),
 
   // Mempool
-  maxmempool: iniNumber,
-  mempoolexpiry: iniNumber,
-  datacarriersize: iniNumber,
-  minrelaytxfee: iniNumber,
-  bytespersigop: iniUint32,
-  bytespersigopstrict: iniUint32,
-  limitancestorcount: iniNumber,
   // Removed in Core 31 (cluster mempool: -limitclustersize); the node ignores it, so it is not offered and a value on disk is dropped
   limitancestorsize: z.undefined().optional().catch(undefined),
-  limitdescendantcount: iniNumber,
   // Removed in Core 31 (cluster mempool: -limitclustersize); the node ignores it, so it is not offered and a value on disk is dropped
   limitdescendantsize: z.undefined().optional().catch(undefined),
-  maxscriptsize: iniUint32,
-  datacarriercost: iniNumber,
-  dustrelayfee: iniNumber,
   // Knots uses the first config-file value for repeated permitephemeral entries.
   permitephemeral: iniStringArray.transform((values) => values?.[0]),
-  maxtxlegacysigops: iniNumber,
-  minrelaycoinblocks: iniNumber,
-  minrelaymaturity: iniNumber,
   mempoolreplacement: z
     .enum(['0', 'fee,optin', 'fee,-optin'])
     .optional()
@@ -179,20 +191,7 @@ export const shape = z.looseObject({
   connect: iniStringArray,
   noconnect: z.enum(['0', '1']).optional().catch(undefined),
   addnode: iniStringArray,
-  maxconnections: z
-    .union([
-      z.array(z.string()).transform((a) => Number(a.at(-1))),
-      z.string().transform(Number),
-      z.number(),
-    ])
-    .pipe(z.number())
-    .transform((v) => (v < minConnections ? minConnections : v))
-    .optional()
-    .catch(undefined),
   i2psam: z.literal(i2PSamAddress).optional().catch(undefined),
-
-  // Wallet
-  discardfee: iniNumber,
 
   // ZMQ
   zmqpubrawblock: iniString,
@@ -201,32 +200,10 @@ export const shape = z.looseObject({
   zmqpubhashtx: iniString,
   zmqpubsequence: iniString,
 
-  // Performance Tuning
-  dbcache: iniNumber,
-  dbbatchsize: iniNumber,
-
-  // Block Template & Reconstruction
-  blockmaxsize: iniNumber,
-  blockmaxweight: iniNumber,
-  blockreconstructionextratxn: iniNumber,
-  blockreconstructionextratxnsize: iniNumber,
-
   // Other
-  softwareexpiry: iniNumber,
   blocknotify: iniString.transform((value) => value || undefined),
-  blockreservedweight: iniNumber,
-  prune: z
-    .union([
-      z.array(z.string()).transform((a) => Number(a.at(-1))),
-      z.string().transform(Number),
-      z.number(),
-    ])
-    .pipe(z.number())
-    .transform((v) => (v > 0 && v < minPrune ? minPrune : v))
-    .catch(0),
   // Must-be-absent: this build logs "Ignoring unknown configuration value" for it on every start.
   consensusrules: z.undefined().optional().catch(undefined),
-  maxuploadtarget: iniNumber,
   ...coreScalarShape,
 })
 
@@ -1404,11 +1381,11 @@ export const bitcoinConfFile = FileHelper.string(
       fileToForm(shape.parse(fromBitcoinConf(text, coreScalars))),
     onWrite: (form) => {
       const conf = formToFile(form)
-      for (const name of coreScalars) {
+      for (const [name, schema] of Object.entries(coreScalarShape)) {
         const negated = `no${name}`
         if (conf[negated] !== '1') continue
         // A later includeconf assignment can override a negation.
-        if (conf[name] === false) delete conf[name]
+        if (conf[name] === schema.parse(false)) delete conf[name]
         else delete conf[negated]
       }
       return toBitcoinConf(stringifyPrimitives(conf))
