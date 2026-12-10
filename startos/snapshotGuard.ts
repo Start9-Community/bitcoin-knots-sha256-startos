@@ -13,7 +13,8 @@ export function snapshotBlockedOnNode(
   return (
     pruned &&
     Object.keys(indexes).some(
-      (name) => name === 'coinstatsindex' || name.endsWith(' block filter index'),
+      (name) =>
+        name === 'coinstatsindex' || name.endsWith(' block filter index'),
     )
   )
 }

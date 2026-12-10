@@ -40,7 +40,8 @@ async function listAllWallets(effects: T.Effects): Promise<string[]> {
 
       const loadedRes = await subc.exec(listWalletsArgs())
       try {
-        for (const wallet of parseWalletList(loadedRes.stdout)) names.add(wallet)
+        for (const wallet of parseWalletList(loadedRes.stdout))
+          names.add(wallet)
       } catch {}
 
       const onDiskRes = await subc.exec([
