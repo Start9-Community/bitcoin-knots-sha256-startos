@@ -141,7 +141,7 @@ The exceptions are literals, repaired at the next init: `log=stdout` and `loglev
 
 ### store.json
 
-StartOS-side state, none of it upstream configuration. `reindexBlockchain` and `reindexChainstate` are one-shot flags: the next start converts each into a bitcoind argument and clears it. `fullySynced` gates the Sync Complete notification, and `snapshotInUse` records that a UTXO snapshot is loaded. `selectedWallet` records which wallet the Wallet-group actions operate on. `reattachPeerOnions` keeps the legacy peer-address migration pending until a compatible Tor and an enabled peer binding are available.
+StartOS-side state, none of it upstream configuration. `reindexBlockchain` and `reindexChainstate` are one-shot flags: the next start converts each into a bitcoind argument and clears it. `fullySynced` gates the Sync Complete notification, and `snapshotInUse` records that a UTXO snapshot is loaded. `selectedWallet` records which wallet the Wallet-group actions operate on. `snapshotBlockedByNode` and `walletRpcAvailable` record what the running node reported for the action guards; each start resets them to `null` (not yet probed). `reattachPeerOnions` keeps the legacy peer-address migration pending until a compatible Tor and an enabled peer binding are available.
 
 The store is shared across bitcoind flavors along with the rest of the volume, which is why every flavor declares all of these keys — including ones it never acts on.
 
@@ -235,7 +235,7 @@ Bootstraps a new node from a UTXO snapshot instead of waiting out a full sync. R
 
 - **What it changes:** downloads the snapshot into `tmp/` on the `main` volume — over https only, redirects included, and only once 11 GiB is free there — loads it with `loadtxoutset` as the active chainstate, and sets `snapshotInUse` in `store.json`.
 - **Cost:** hours. The download is bounded by a transfer-speed floor rather than a deadline, and by size: it stops at 11 GiB, above the largest snapshot this node accepts, counted across all six attempts a dropped transfer may resume in. It then waits — up to six hours — for the node's headers to reach the snapshot height before loading. Background sync from genesis continues underneath and eventually validates up to that height; the `background-validation` health check tracks it.
-- **Not offered on a pruned node with `blockfilterindex` or `coinstatsindex` on:** the current Bitcoin Core release (and so this node) stops when background validation finishes, or after an unclean stop during it, in that combination ([bitcoin/bitcoin#36939](https://github.com/bitcoin/bitcoin/issues/36939)); the action is disabled with that reason and refuses to run (`startos/snapshotGuard.ts`).
+- **Not offered on a pruned node with `blockfilterindex` or `coinstatsindex` on:** the current Bitcoin Core release (and so this node) stops when background validation finishes, or after an unclean stop during it, in that combination ([bitcoin/bitcoin#36939](https://github.com/bitcoin/bitcoin/issues/36939)); the action is disabled with that reason and refuses to run (`startos/snapshotGuard.ts`). The running node decides, so an index enabled through `includeconf` counts: the `index-sync` health check records `getblockchaininfo.pruned` against `getindexinfo` as `snapshotBlockedByNode` in `store.json`, and the action asks the node again before the download and again before `loadtxoutset`. Until the node has answered, the main file's `prune` and index settings decide.
 - **What happens next:** the action returns as soon as the download starts, so the work outlives the request. Success is visible as the chainstate jumping forward; failure arrives as a [task](#tasks).
 - **Repeat safety:** safe to re-run, but not resumable across attempts. The temporary file is deleted whether the attempt succeeded or failed — `loadtxoutset` consumes it — so a retry downloads from scratch.
 - **Trust:** the snapshot is checked against a hash compiled into bitcoind, but the URL is fetched before that check, so only use a source you trust. Its certificate must chain to a public CA, so a server on the LAN with a self-signed certificate is refused.
@@ -250,7 +250,7 @@ A read-only snapshot for diagnosis: peer counts split inbound and outbound, bloc
 
 ### Wallet — Select Wallet, Get Balance, Get Address, Send Coins, Send All Coins, Sign Message, Backup wallet, Restore wallet, Remove wallet
 
-Knots' built-in wallet, surfaced as actions. All nine are grouped under **Wallet**, all are **only available while the service is running**, and **all nine disappear entirely when `disablewallet` is on** — so a node configured without a wallet shows none of them.
+Knots' built-in wallet, surfaced as actions. All nine are grouped under **Wallet**, all are **only available while the service is running**, and **all nine are disabled when the running node serves no wallet RPCs** — so a node configured without a wallet, in `bitcoin.conf` or a file it includes, offers none of them. The `index-sync` health check records that state in `store.json` (`walletRpcAvailable`, from `listwallets`: method-not-found means no wallet, and an empty list still counts as a wallet); until it has answered after a start, the main file's `disablewallet` decides.
 
 - **Select Wallet** decides which wallet every other action in the group operates on, and its description names the current selection. The default is the historical hardcoded wallet name, so an existing install is unchanged.
 - **Get Balance** and **Get Address** read; Get Balance lists the trusted, untrusted-pending and immature balances as separate copyable fields, and Get Address returns a new segwit address each time, copyable and as a QR code.
@@ -341,7 +341,7 @@ The empty-network-database case is usually not an I2P fault. Reseeding resolves 
 7. **Shutdown is allowed five minutes** to flush the databases before SIGKILL.
 8. **The I2P router is emulated on riscv64**, which has no upstream i2pd image.
 9. **This flavor never enforces RDTS and does not mine or validate BLAKE2b proof-of-work.** It follows the same chain as Bitcoin Core; the RDTS flavor is a separate package and a separate chain, and no migration exists in either direction. Switching from Bitcoin Core or Bitcoin Knots (pre-RDTS) keeps the synced chain; switching back is possible only to Bitcoin Core 32.x.
-10. **Every Wallet action disappears when `disablewallet` is on**, and all of them require the service to be running.
+10. **Every Wallet action is disabled when the running node serves no wallet RPCs**, and all of them require the service to be running.
 11. **This repo is one flavor.** Only `#knotssha` is published from it.
 
 ---
@@ -393,15 +393,15 @@ actions:
   - runtime-info
   - autoconfig # hidden; driven by dependents
   - generate-rpc-dependent # hidden; driven by dependents
-  - select-wallet # Wallet group; only-running, hidden when disablewallet
-  - get-balance # Wallet group; only-running, hidden when disablewallet
-  - get-address # Wallet group; only-running, hidden when disablewallet
-  - send-coin # Wallet group; only-running, hidden when disablewallet
-  - send-all-coin # Wallet group; only-running, hidden when disablewallet
-  - sign-message # Wallet group; only-running, hidden when disablewallet
-  - backup-wallet # Wallet group; only-running, hidden when disablewallet
-  - restore-wallet # Wallet group; only-running, hidden when disablewallet
-  - remove-wallet # Wallet group; only-running, hidden when disablewallet
+  - select-wallet # Wallet group; only-running, disabled without wallet RPCs
+  - get-balance # Wallet group; only-running, disabled without wallet RPCs
+  - get-address # Wallet group; only-running, disabled without wallet RPCs
+  - send-coin # Wallet group; only-running, disabled without wallet RPCs
+  - send-all-coin # Wallet group; only-running, disabled without wallet RPCs
+  - sign-message # Wallet group; only-running, disabled without wallet RPCs
+  - backup-wallet # Wallet group; only-running, disabled without wallet RPCs
+  - restore-wallet # Wallet group; only-running, disabled without wallet RPCs
+  - remove-wallet # Wallet group; only-running, disabled without wallet RPCs
   - prioritise-transaction # only-running
 tasks:
   - { action: assumeutxo, severity: important }

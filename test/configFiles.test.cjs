@@ -355,3 +355,12 @@ test('I2PControl reads a hand-written password up to the comment', () => {
   assert.equal(readI2pControlPassword(text), 'value=1')
   assert.equal(readI2pControlPassword('i2pcontrol.password=\n'), '')
 })
+
+test('Wallet actions follow the running node, then the main file', () => {
+  const { walletDisabled } = require('../startos/utils.ts')
+  assert.equal(walletDisabled(false, undefined), true)
+  assert.equal(walletDisabled(true, true), false)
+  assert.equal(walletDisabled(null, true), true)
+  assert.equal(walletDisabled(null, undefined), false)
+  assert.equal(walletDisabled(undefined, false), false)
+})

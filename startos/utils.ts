@@ -227,10 +227,33 @@ export function walletLabel(name: string): string {
  *  Pass `effects` to subscribe reactively (metadata builders); omit it for a
  *  one-shot read (execution functions). */
 export async function getSelectedWallet(effects?: T.Effects): Promise<string> {
-  const store = effects
-    ? await storeJson.read().const(effects)
-    : await storeJson.read().once()
-  return store?.selectedWallet ?? defaultWalletName
+  const selected = storeJson.read((s) => s.selectedWallet)
+  return (
+    (effects ? await selected.const(effects) : await selected.once()) ??
+    defaultWalletName
+  )
+}
+
+/** Whether the Wallet actions are disabled: the running node's wallet RPCs when known, else the main file's disablewallet. */
+export const walletDisabled = (
+  walletRpcAvailable: boolean | null | undefined,
+  disablewallet: boolean | null | undefined,
+): boolean =>
+  walletRpcAvailable === null || walletRpcAvailable === undefined
+    ? !!disablewallet
+    : !walletRpcAvailable
+
+/** Visibility for every Wallet-group action; subscribes to the probed wallet state. */
+export async function walletVisibility(
+  effects: T.Effects,
+  disablewallet: boolean | null | undefined,
+): Promise<'enabled' | { disabled: string }> {
+  const available = await storeJson
+    .read((s) => s.walletRpcAvailable)
+    .const(effects)
+  return walletDisabled(available, disablewallet)
+    ? { disabled: i18n('Wallet is disabled') }
+    : 'enabled'
 }
 
 /** True if `name` is safe to embed in a filesystem path under the datadir.

@@ -8,6 +8,7 @@ import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
 import { CHURN_FAMILY_COUNT, i2pdLogFilter } from './i2pdLogFilter'
 import { sdk } from './sdk'
+import { snapshotBlockedOnNode } from './snapshotGuard'
 import {
   bitcoinCliArgs,
   bitcoinMounts,
@@ -137,6 +138,11 @@ export const main = sdk.setupMain(async ({ effects }) => {
   if (!store) {
     throw new Error('No store')
   }
+  if (store.snapshotBlockedByNode !== null || store.walletRpcAvailable !== null)
+    await storeJson.merge(effects, {
+      snapshotBlockedByNode: null,
+      walletRpcAvailable: null,
+    })
   // get bitcoin.conf and watch for changes
   const bitcoinConf = await bitcoinConfFile.read().const(effects)
   if (!bitcoinConf) {
@@ -265,6 +271,38 @@ export const main = sdk.setupMain(async ({ effects }) => {
         },
       }
     }
+  }
+
+  /** Records the running node's snapshot and wallet state for the action guards. Never affects health. */
+  const recordNodeState = async (
+    signal: AbortSignal,
+    indexes: Record<string, unknown>,
+  ) => {
+    const chain = await probe<GetBlockchainInfo>(signal, 'getblockchaininfo')
+    const wallets = await bitcoindSub
+      .exec([...bitcoinCliArgs(), '-rpcconnect=127.0.0.1', 'listwallets'], {
+        abort: signal,
+      })
+      .catch(() => null)
+    const update: {
+      snapshotBlockedByNode?: boolean
+      walletRpcAvailable?: boolean
+    } = {}
+    if ('value' in chain)
+      update.snapshotBlockedByNode = snapshotBlockedOnNode(
+        chain.value.pruned,
+        indexes,
+      )
+    if (wallets?.exitCode === 0) update.walletRpcAvailable = true
+    else if (/error code: -32601\b/.test(String(wallets?.stderr ?? '')))
+      update.walletRpcAvailable = false
+    const current = await storeJson.read().once()
+    if (
+      Object.entries(update).some(
+        ([key, value]) => current?.[key as keyof typeof update] !== value,
+      )
+    )
+      await storeJson.merge(effects, update)
   }
 
   /**
@@ -570,6 +608,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
             Record<string, { synced: boolean; best_block_height: number }>
           >(signal, 'getindexinfo')
           if ('health' in res) return res.health
+          await recordNodeState(signal, res.value).catch(console.error)
 
           const entries = Object.entries(res.value)
 

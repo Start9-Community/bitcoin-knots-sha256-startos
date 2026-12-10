@@ -12,9 +12,26 @@ export type SnapshotConf = {
   blockfilters?: { blockfilterindex?: boolean | null } | null
 }
 
+/** Whether the main file alone enables the bug's combination; blind to includeconf. */
 export const snapshotBlockedByIndex = (
   conf: SnapshotConf | null | undefined,
 ): boolean =>
   !!conf &&
   !!conf.prune &&
   (!!conf.blockfilters?.blockfilterindex || !!conf.coinstatsindex)
+
+/** Whether the running node is in the bug's combination, from getblockchaininfo.pruned and getindexinfo's keys. */
+export const snapshotBlockedOnNode = (
+  pruned: boolean,
+  indexes: Record<string, unknown>,
+): boolean =>
+  pruned &&
+  Object.keys(indexes).some(
+    (name) => name === 'coinstatsindex' || name.endsWith(' block filter index'),
+  )
+
+/** The running node's answer when known (null: not yet probed), else the main file's. */
+export const snapshotBlocked = (
+  node: boolean | null | undefined,
+  conf: SnapshotConf | null | undefined,
+): boolean => node ?? snapshotBlockedByIndex(conf)

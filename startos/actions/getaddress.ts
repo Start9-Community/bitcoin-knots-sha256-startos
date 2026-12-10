@@ -5,6 +5,7 @@ import {
   getSelectedWallet,
   rootDir,
   rpcArgs,
+  walletVisibility,
 } from '../utils'
 import { i18n } from '../i18n'
 
@@ -22,9 +23,7 @@ export const getaddress = sdk.Action.withoutInput(
       warning: null,
       allowedStatuses: 'only-running',
       group: i18n('Wallet'),
-      visibility: !conf?.raw?.disablewallet
-        ? 'enabled'
-        : { disabled: i18n('Wallet is disabled') },
+      visibility: await walletVisibility(effects, conf?.raw?.disablewallet),
     }
   },
 
