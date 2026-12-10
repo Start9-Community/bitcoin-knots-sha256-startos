@@ -316,7 +316,7 @@ The empty-network-database case is usually not an I2P fault. Reseeding resolves 
 
 `main` and `i2pd` are copied wholesale; `public` holds only copies regenerated on every start and is not backed up. There is no dump step and no database engine involved. What makes the backup small is the exclude list, and what it excludes is everything the node can rebuild for itself.
 
-- **Excluded from `main`:** `blocks/`, `chainstate/`, `chainstate.old/`, `indexes/`, and the RPC `.cookie` (regenerated every start). That is the entire chain, so a backup is megabytes rather than hundreds of gigabytes.
+- **Excluded from `main`:** `blocks/`, `chainstate/`, `chainstate.old/`, `chainstate_snapshot/` (a UTXO snapshot's chainstate during background validation), `tmp/` (where Download UTXO Snapshot downloads; a stopped download can leave a partial file there), `indexes/`, and the RPC `.cookie` (regenerated every start). That is the entire chain, so a backup is megabytes rather than hundreds of gigabytes. A restore therefore syncs the chain again, and clears `store.json`'s `snapshotInUse` and `fullySynced`, so Download UTXO Snapshot is available while it does (subject to the usual pruned-node index guard).
 - **Excluded from `i2pd`:** the router's `netDb/`, `peerProfiles/`, `addressbook/`, `tags/`, `certificates/`, and pidfile — all re-derived by reseeding. A restore deletes whatever else is in the volume first. `router.info` is derived too but is kept: restoring `router.keys` without it lands i2pd on a "malformed, creating new" path that emits one `Identity` parse error per netDb entry before it recovers.
 - **Included:** `bitcoin.conf`, `store.json`, wallet files, `peers.dat`, and i2pd's own `i2pd.conf` and router keys.
 

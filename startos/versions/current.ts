@@ -87,7 +87,7 @@ const fromKnots = {
 }
 
 export const current = VersionInfo.of({
-  version: '#knotssha:32.1:6',
+  version: '#knotssha:32.1:7',
   releaseNotes: {
     en_US: `Bitcoin Knots SHA256 32.1: Bitcoin Knots' relay and mining policy controls, with Knots' defaults, on Bitcoin Core 32.1. It follows the same chain as Bitcoin Core.
 
@@ -104,6 +104,7 @@ export const current = VersionInfo.of({
 - Bitcoin advertises a clearnet address to other nodes only when one is published on the Peer interface.
 - A health check that stops at "Bitcoin did not answer this check within a minute" (seen on Index Sync) now recovers on its own within about five minutes, instead of staying there until Bitcoin is restarted.
 - Bitcoin Knots SHA256 32.1.knots-sha256.20261130 brings in Bitcoin Knots 29.5.1's policy and fixes. Under the default policy, a public key in a spent witness script now counts as data unless a signature verifies against it.
+- Backups no longer include the temporary chainstate built from a UTXO snapshot, or a UTXO snapshot download left unfinished. A restored node syncs the chain again, and Download UTXO Snapshot is no longer hidden or shown as in use while it does.
 
 [Full release notes](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     es_ES: `Bitcoin Knots SHA256 32.1: los controles de política de retransmisión y minería de Bitcoin Knots, con los valores predeterminados de Knots, sobre Bitcoin Core 32.1. Sigue la misma cadena que Bitcoin Core.
@@ -121,6 +122,7 @@ export const current = VersionInfo.of({
 - Bitcoin anuncia una dirección clearnet a otros nodos solo cuando hay una publicada en la interfaz Peer.
 - Una comprobación de estado que se queda en "Bitcoin no respondió a esta comprobación en un minuto" (visto en Sincronización de índices) ahora se recupera sola en unos cinco minutos, en lugar de quedarse así hasta que se reinicia Bitcoin.
 - Bitcoin Knots SHA256 32.1.knots-sha256.20261130 incorpora la política y las correcciones de Bitcoin Knots 29.5.1. Con la política predeterminada, una clave pública en un script de testigo gastado ahora cuenta como datos salvo que se verifique correctamente una firma con esa clave.
+- Las copias de seguridad ya no incluyen el estado de cadena temporal creado a partir de una instantánea UTXO ni una descarga de instantánea UTXO sin terminar. Un nodo restaurado vuelve a sincronizar la cadena, y Descargar instantánea UTXO ya no se oculta ni aparece como en uso mientras lo hace.
 
 [Notas completas de la versión](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     de_DE: `Bitcoin Knots SHA256 32.1: die Richtlinien für Weiterleitung und Mining von Bitcoin Knots, mit den Standardwerten von Knots, auf Bitcoin Core 32.1. Es folgt derselben Chain wie Bitcoin Core.
@@ -138,6 +140,7 @@ export const current = VersionInfo.of({
 - Bitcoin gibt anderen Knoten nur dann eine Clearnet-Adresse bekannt, wenn auf der Peer-Schnittstelle eine veröffentlicht ist.
 - Eine Zustandsprüfung, die bei „Bitcoin hat auf diese Prüfung nicht innerhalb einer Minute geantwortet“ stehen bleibt (gesehen bei Index-Synchronisierung), erholt sich jetzt innerhalb von etwa fünf Minuten von selbst, statt so zu bleiben, bis Bitcoin neu gestartet wird.
 - Bitcoin Knots SHA256 32.1.knots-sha256.20261130 übernimmt die Richtlinien und Korrekturen von Bitcoin Knots 29.5.1. Nach der Standardrichtlinie zählt ein öffentlicher Schlüssel in einem ausgegebenen Witness-Skript jetzt als Daten, sofern nicht eine Signatur mit diesem Schlüssel erfolgreich geprüft wird.
+- Sicherungen enthalten weder den temporären Chainstate aus einem UTXO-Snapshot noch einen unvollständigen UTXO-Snapshot-Download. Ein wiederhergestellter Knoten synchronisiert die Chain erneut, und UTXO-Snapshot herunterladen wird währenddessen nicht mehr ausgeblendet oder als in Verwendung angezeigt.
 
 [Vollständige Versionshinweise](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     pl_PL: `Bitcoin Knots SHA256 32.1: ustawienia zasad przekazywania i kopania z Bitcoin Knots, z domyślnymi wartościami Knots, na Bitcoin Core 32.1. Podąża za tym samym łańcuchem co Bitcoin Core.
@@ -155,6 +158,7 @@ export const current = VersionInfo.of({
 - Bitcoin ogłasza innym węzłom adres clearnet tylko wtedy, gdy jest on opublikowany w interfejsie Peer.
 - Sprawdzenie stanu, które zatrzymuje się na „Bitcoin nie odpowiedział na to sprawdzenie w ciągu minuty” (widziane przy Synchronizacji indeksów), teraz samo wraca do normy w ciągu około pięciu minut, zamiast pozostawać tak do ponownego uruchomienia Bitcoin.
 - Bitcoin Knots SHA256 32.1.knots-sha256.20261130 wprowadza zasady i poprawki z Bitcoin Knots 29.5.1. Przy domyślnych zasadach klucz publiczny w wydanym skrypcie witness jest teraz liczony jako dane, chyba że podpis zostanie poprawnie zweryfikowany za pomocą tego klucza.
+- Kopie zapasowe nie obejmują już tymczasowego stanu łańcucha utworzonego z migawki UTXO ani niedokończonego pobierania migawki UTXO. Przywrócony węzeł ponownie synchronizuje łańcuch, a Pobierz migawkę UTXO nie jest w tym czasie ukryte ani oznaczone jako używane.
 
 [Pełne informacje o wydaniu](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     fr_FR: `Bitcoin Knots SHA256 32.1 : les réglages de politique de relais et de minage de Bitcoin Knots, avec les valeurs par défaut de Knots, sur Bitcoin Core 32.1. Il suit la même chaîne que Bitcoin Core.
@@ -172,6 +176,7 @@ export const current = VersionInfo.of({
 - Bitcoin n'annonce une adresse clearnet aux autres nœuds que lorsqu'une adresse est publiée sur l'interface Peer.
 - Une vérification d'état bloquée sur « Bitcoin n'a pas répondu à cette vérification en une minute » (vu sur Synchronisation des index) se rétablit désormais d'elle-même en cinq minutes environ, au lieu de rester ainsi jusqu'au redémarrage de Bitcoin.
 - Bitcoin Knots SHA256 32.1.knots-sha256.20261130 reprend la politique et les correctifs de Bitcoin Knots 29.5.1. Avec la politique par défaut, une clé publique dans un script de témoin dépensé est désormais comptée comme des données, sauf si une signature a été vérifiée avec cette clé.
+- Les sauvegardes n’incluent plus l’état de chaîne temporaire créé à partir d’un instantané UTXO, ni un téléchargement d’instantané UTXO inachevé. Un nœud restauré resynchronise la chaîne, et Télécharger l’instantané UTXO n’est plus masqué ni affiché comme utilisé pendant ce temps.
 
 [Notes de version complètes](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
   },

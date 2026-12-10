@@ -1,3 +1,4 @@
+import { storeJson } from './fileModels/store.json'
 import { sdk } from './sdk'
 
 export const { createBackup, restoreInit } = sdk.setupBackups(async () =>
@@ -7,6 +8,10 @@ export const { createBackup, restoreInit } = sdk.setupBackups(async () =>
         '/blocks/',
         '/chainstate/',
         '/chainstate.old/',
+        // A UTXO snapshot's chainstate, kept until background validation reaches its height.
+        '/chainstate_snapshot/',
+        // Download UTXO Snapshot's download (up to about 11 GiB), left behind if the service stopped mid-download.
+        '/tmp/',
         '/indexes/',
         '/.cookie',
       ],
@@ -26,5 +31,13 @@ export const { createBackup, restoreInit } = sdk.setupBackups(async () =>
           '/data/i2pd.pid',
         ],
       },
+    })
+    // The restored volume has no chain, so the node syncs again from scratch:
+    // the source node's snapshot and sync markers no longer describe it.
+    .setPostRestore(async (effects) => {
+      await storeJson.merge(effects, {
+        snapshotInUse: false,
+        fullySynced: false,
+      })
     }),
 )
