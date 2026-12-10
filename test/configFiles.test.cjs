@@ -157,6 +157,12 @@ for (const [settings, key, value, lines] of [
   ['prune=0\nprune=1000\n', 'prune', 0, ['prune=0']],
   ['noprune=0\nprune=550\n', 'prune', 1, ['prune=1']],
   ['prune=1e3\nprune=0\n', 'prune', 1, ['prune=1']],
+  [
+    'nodatacarriercost=0\ndatacarriercost=4\n',
+    'datacarriercost',
+    0.01,
+    ['datacarriercost=0.01'],
+  ],
   ['prune=2\n', 'prune', 550, ['prune=550']],
   [
     'maxscriptsize=-1\nnomaxscriptsize=1\nmaxscriptsize=1650\nmaxscriptsize=-1\n',

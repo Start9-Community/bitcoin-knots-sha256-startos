@@ -37,12 +37,12 @@ const iniStringArray = z
   .optional()
   .catch(undefined)
 
-const iniNumeric = (parse: (value: string) => number) =>
+const iniNumeric = (parse: (value: string) => number, doubleNegated = 1) =>
   z
     .union([
       z.string().transform(parse),
-      // The node reads a double negation as 1. A negation reads as unset.
-      z.literal(true).transform(Number),
+      // A negation reads as unset.
+      z.literal(true).transform(() => doubleNegated),
       z.number(),
     ])
     .pipe(z.number())
@@ -114,7 +114,8 @@ const coreScalarShape = {
   limitancestorcount: iniInteger,
   limitdescendantcount: iniInteger,
   maxscriptsize: iniInteger,
-  datacarriercost: iniNumber,
+  // The node reads a double negation as one hundredth of a vbyte.
+  datacarriercost: iniNumeric(Number, 0.01),
   dustrelayfee: iniNumber,
   maxtxlegacysigops: iniInteger,
   minrelaycoinblocks: iniInteger,
