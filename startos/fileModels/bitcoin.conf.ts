@@ -123,7 +123,7 @@ const coreScalarShape = {
   blockreconstructionextratxnsize: iniNumber,
   softwareexpiry: iniNumber,
   blockreservedweight: iniNumber,
-  maxuploadtarget: iniNumber,
+  maxuploadtarget: z.union([z.string().regex(/^\d+[kKmMgGtT]$/), iniNumber]),
   maxconnections: iniNumber.transform((v) =>
     v !== undefined && v < minConnections ? minConnections : v,
   ),
@@ -215,6 +215,11 @@ export const shape = z.looseObject({
   ...coreScalarShape,
 })
 
+const decimalFormat = new Intl.NumberFormat('en-US', {
+  useGrouping: false,
+  maximumSignificantDigits: 21,
+})
+
 function stringifyPrimitives(a: unknown): any {
   if (a && typeof a === 'object') {
     if (Array.isArray(a)) {
@@ -225,6 +230,9 @@ function stringifyPrimitives(a: unknown): any {
     )
   } else if (typeof a === 'boolean') {
     return a ? 1 : 0
+  } else if (typeof a === 'number' && String(a).includes('e')) {
+    // The node rejects amounts written in exponent notation.
+    return decimalFormat.format(a)
   }
   return a
 }
@@ -1129,7 +1137,8 @@ function fileToForm(
     },
     peerbloomfilters,
     natpmp,
-    maxuploadtarget,
+    maxuploadtarget:
+      typeof maxuploadtarget === 'number' ? maxuploadtarget : undefined,
 
     // Peers
     onlynet: onlynet
@@ -1356,7 +1365,12 @@ function formToFile(
     blockreconstructionextratxnsize:
       blockreconstruction?.blockreconstructionextratxnsize ?? undefined,
     natpmp: natpmp ?? undefined,
-    maxuploadtarget: maxuploadtarget ?? undefined,
+    // Preserve a suffixed upload target until the form supplies whole MiB.
+    maxuploadtarget:
+      maxuploadtarget ??
+      (typeof raw?.maxuploadtarget === 'string'
+        ? raw.maxuploadtarget
+        : undefined),
 
     // Peers
     v2transport: v2transport ?? undefined,
