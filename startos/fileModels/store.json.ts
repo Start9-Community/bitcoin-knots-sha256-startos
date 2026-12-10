@@ -10,6 +10,11 @@ export const shape = z.looseObject({
    *  historical hardcoded wallet name so existing installs are unchanged. */
   selectedWallet: z.string().catch('coin'),
   reattachPeerOnions: z.boolean().catch(false),
+  /** bitcoind's reported `prune`, keyed by the main file's `prune` it ran with. */
+  observedPrune: z
+    .object({ conf: z.number(), node: z.number() })
+    .nullable()
+    .catch(null),
   enableIpc: z.boolean().catch(false),
   /** The one-time 32.x datacarriercost step (1 -> 2) has run, or this install started at 2 (decisions/0027). */
   datacarriercost32: z.boolean().catch(false),

@@ -106,6 +106,7 @@ export const current = VersionInfo.of({
 - Stopping Bitcoin no longer waits for a health check to finish.
 - An empty Connect list in Peer Settings turns off automatic outbound connections.
 - The built-in I2P router now uses i2pd 3.0.
+- Pruning set in a file that bitcoin.conf includes is now detected, so services using Bitcoin can still fetch old blocks over RPC.
 
 [Full release notes](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     es_ES: `Bitcoin Knots SHA256 32.1: los controles de política de retransmisión y minería de Bitcoin Knots, con los valores predeterminados de Knots, sobre Bitcoin Core 32.1. Sigue la misma cadena que Bitcoin Core.
@@ -125,6 +126,7 @@ export const current = VersionInfo.of({
 - Al detener Bitcoin ya no se espera a que termine una comprobación de estado en curso.
 - Una lista vacía en el modo Conectar de los ajustes de pares desactiva las conexiones salientes automáticas.
 - El enrutador I2P integrado ahora usa i2pd 3.0.
+- Ahora se detecta la poda configurada en un archivo que incluye bitcoin.conf, de modo que los servicios que usan Bitcoin pueden seguir obteniendo bloques antiguos por RPC.
 
 [Notas completas de la versión](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     de_DE: `Bitcoin Knots SHA256 32.1: die Richtlinien für Weiterleitung und Mining von Bitcoin Knots, mit den Standardwerten von Knots, auf Bitcoin Core 32.1. Es folgt derselben Chain wie Bitcoin Core.
@@ -144,6 +146,7 @@ export const current = VersionInfo.of({
 - Beim Stoppen wartet Bitcoin nicht mehr auf den Abschluss einer laufenden Zustandsprüfung.
 - Eine leere Liste im Modus Verbinden deaktiviert automatische ausgehende Verbindungen.
 - Der integrierte I2P-Router verwendet jetzt i2pd 3.0.
+- Pruning, das in einer von bitcoin.conf eingebundenen Datei eingestellt ist, wird jetzt erkannt, sodass Dienste, die Bitcoin nutzen, alte Blöcke weiterhin über RPC abrufen können.
 
 [Vollständige Versionshinweise](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     pl_PL: `Bitcoin Knots SHA256 32.1: ustawienia zasad przekazywania i kopania z Bitcoin Knots, z domyślnymi wartościami Knots, na Bitcoin Core 32.1. Podąża za tym samym łańcuchem co Bitcoin Core.
@@ -163,6 +166,7 @@ export const current = VersionInfo.of({
 - Zatrzymanie Bitcoina nie czeka już na zakończenie trwającej kontroli stanu.
 - Pusta lista w trybie Połącz wyłącza automatyczne połączenia wychodzące.
 - Wbudowany router I2P korzysta teraz z i2pd 3.0.
+- Przycinanie ustawione w pliku dołączanym przez bitcoin.conf jest teraz wykrywane, dzięki czemu usługi korzystające z Bitcoina nadal mogą pobierać stare bloki przez RPC.
 
 [Pełne informacje o wydaniu](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     fr_FR: `Bitcoin Knots SHA256 32.1 : les réglages de politique de relais et de minage de Bitcoin Knots, avec les valeurs par défaut de Knots, sur Bitcoin Core 32.1. Il suit la même chaîne que Bitcoin Core.
@@ -182,6 +186,7 @@ export const current = VersionInfo.of({
 - L'arrêt de Bitcoin n'attend plus la fin d'un contrôle d'état en cours.
 - Une liste vide en mode Connecter désactive les connexions sortantes automatiques.
 - Le routeur I2P intégré utilise désormais i2pd 3.0.
+- L’élagage défini dans un fichier inclus par bitcoin.conf est désormais détecté, de sorte que les services utilisant Bitcoin peuvent toujours récupérer d’anciens blocs via RPC.
 
 [Notes de version complètes](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
   },
