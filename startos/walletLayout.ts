@@ -21,6 +21,7 @@ export const walletDir = 'wallets'
 export const oldChainstateDir = 'chainstate.old'
 const walletDbFile = 'wallet.dat'
 const walletMoveMarker = '.startos-wallet-layout-pending'
+const otherNetworkDirs = ['testnet3', 'testnet4', 'signet', 'regtest']
 
 type DbKind = 'sqlite' | 'bdb'
 
@@ -71,9 +72,12 @@ async function legacyWalletDatabases(root: string) {
   const databases = new Map<string, DbKind>()
   for (const entry of await fs.readdir(root, { withFileTypes: true })) {
     if (entry.isDirectory() && entry.name !== walletDir) {
+      const otherNetwork = otherNetworkDirs.includes(entry.name)
       for await (const path of directoryWalletFiles(root, entry.name)) {
         const kind = await dbKind(join(root, path))
-        if (kind) databases.set(path, kind)
+        // BDB has no network identifier.
+        if (kind === 'sqlite' || (kind === 'bdb' && !otherNetwork))
+          databases.set(path, kind)
       }
     } else if (entry.isFile() && extname(entry.name) !== '.bak') {
       const kind = await dbKind(join(root, entry.name))
@@ -129,7 +133,7 @@ export async function assertWalletsOutside(
 
 /** Cleans retired chainstate only under the node's base and network data directories. */
 export async function cleanOldChainstates(root: string) {
-  for (const networkDir of ['.', 'testnet3', 'testnet4', 'signet', 'regtest']) {
+  for (const networkDir of ['.', ...otherNetworkDirs]) {
     if (!(await statIfPresent(join(root, networkDir)))?.isDirectory()) continue
     const dir = join(networkDir, oldChainstateDir)
     const path = join(root, dir)

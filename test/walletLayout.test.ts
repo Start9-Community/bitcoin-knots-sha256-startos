@@ -66,6 +66,32 @@ test('moves nested wallets and the shared BDB environment without moving other d
     )
 })
 
+test('moves mainnet SQLite but leaves legacy wallets in other network directories', async (t) => {
+  const untouched = {
+    'testnet3/wallets/t/wallet.dat': bdbWallet,
+    'testnet3/wallets/t/database/log.0000000001': Buffer.from('recovery log'),
+    'testnet4/wallets/t/wallet.dat': bdbWallet,
+    'signet/wallets/t/wallet.dat': bdbWallet,
+    'regtest/wallets/t/wallet.dat': bdbWallet,
+  }
+  const mainnetWallet = 'testnet4/wallet.dat'
+  const root = await fixture(t, { ...untouched, [mainnetWallet]: sqliteWallet })
+
+  await moveLegacyWallets(root, containerDataDir)
+
+  for (const [file, contents] of Object.entries(untouched)) {
+    assert.deepEqual(await fs.readFile(join(root, file)), contents)
+    await assert.rejects(fs.lstat(join(root, 'wallets', file)), {
+      code: 'ENOENT',
+    })
+  }
+  assert.deepEqual(
+    await fs.readFile(join(root, 'wallets', mainnetWallet)),
+    sqliteWallet,
+  )
+  await assert.rejects(fs.lstat(join(root, mainnetWallet)), { code: 'ENOENT' })
+})
+
 test('startup cleanup leaves a migrated chainstate.old wallet in place', async (t) => {
   const root = await fixture(t, {
     'chainstate.old/wallet.dat': sqliteWallet,
