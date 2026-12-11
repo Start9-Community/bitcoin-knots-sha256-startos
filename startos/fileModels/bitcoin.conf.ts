@@ -51,6 +51,9 @@ const iniNumeric = (parse: (value: string) => number, doubleNegated = 1) =>
 
 const iniNumber = iniNumeric(Number)
 const iniInteger = iniNumeric(configInteger)
+// A double negation represents one unit at the getter’s precision.
+const iniFixedPoint = (decimals: number) =>
+  iniNumeric(Number, 1 / 10 ** decimals)
 
 const iniBoolean = z
   .union([
@@ -114,8 +117,7 @@ const coreScalarShape = {
   limitancestorcount: iniInteger,
   limitdescendantcount: iniInteger,
   maxscriptsize: iniInteger,
-  // The node reads a double negation as one hundredth of a vbyte.
-  datacarriercost: iniNumeric(Number, 0.01),
+  datacarriercost: iniFixedPoint(2),
   dustrelayfee: iniNumber,
   maxtxlegacysigops: iniInteger,
   minrelaycoinblocks: iniInteger,
@@ -126,7 +128,7 @@ const coreScalarShape = {
   blockmaxsize: iniInteger,
   blockmaxweight: iniInteger,
   blockreconstructionextratxn: iniInteger,
-  blockreconstructionextratxnsize: iniInteger,
+  blockreconstructionextratxnsize: iniFixedPoint(4),
   softwareexpiry: iniInteger,
   blockreservedweight: iniInteger,
   maxuploadtarget: z.union([z.string().regex(/^\d+[kKmMgGtT]$/), iniNumber]),

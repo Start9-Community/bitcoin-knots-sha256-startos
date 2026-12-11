@@ -72,7 +72,7 @@ export function fromBitcoinConf(
         ? NO_CLUSTER_SIZE_LIMIT
         : value
     if (entries === conf && (name === 'connect' || scalars.has(name))) {
-      // The node treats double negation as the literal value "1".
+      // A double negation supplies a boolean to the option's decoder.
       const setting = name === key ? normalized : !configFlag(value)
       const values = settings.get(name) ?? []
       if (setting === false) values.length = 0

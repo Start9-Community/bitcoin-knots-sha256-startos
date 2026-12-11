@@ -111,7 +111,7 @@ test('a final scalar negation survives an unrelated merge but not an edit', asyn
   assert.deepEqual(text.match(/^(?:no)?blocksonly=.*$/gm), ['blocksonly=1'])
 })
 
-for (const [settings, key, value, lines] of [
+for (const [settings, field, value, lines] of [
   [
     'datacarriersize=42\ndatacarriersize=83\n',
     'datacarriersize',
@@ -163,6 +163,18 @@ for (const [settings, key, value, lines] of [
     0.01,
     ['datacarriercost=0.01'],
   ],
+  [
+    'blockreconstructionextratxnsize=1e2\nblockreconstructionextratxnsize=8\n',
+    'blockreconstruction.blockreconstructionextratxnsize',
+    100,
+    ['blockreconstructionextratxnsize=100'],
+  ],
+  [
+    'noblockreconstructionextratxnsize=0\nblockreconstructionextratxnsize=8\n',
+    'blockreconstruction.blockreconstructionextratxnsize',
+    0.0001,
+    ['blockreconstructionextratxnsize=0.0001'],
+  ],
   ['prune=2\n', 'prune', 550, ['prune=550']],
   [
     'maxscriptsize=-1\nnomaxscriptsize=1\nmaxscriptsize=1650\nmaxscriptsize=-1\n',
@@ -184,13 +196,16 @@ for (const [settings, key, value, lines] of [
     const conf = bitcoinConfFile.withPath(path)
     await writeFile(path, settings)
 
-    assert.equal((await conf.read().once())[key], value)
+    const fields = field.split('.')
+    const readValue = async () =>
+      fields.reduce((form, key) => form[key], await conf.read().once())
+    assert.equal(await readValue(), value)
     await conf.merge({}, { dbcache: 512 })
 
     const text = await readFile(path, 'utf8')
-    const pattern = new RegExp(`^(?:no)?${key}=.*$`, 'gm')
+    const pattern = new RegExp(`^(?:no)?${fields.at(-1)}=.*$`, 'gm')
     assert.deepEqual(text.match(pattern) ?? [], lines)
-    assert.equal((await conf.read().once())[key], value)
+    assert.equal(await readValue(), value)
   })
 }
 
