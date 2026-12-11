@@ -28,11 +28,10 @@ async function fixture(t: TestContext, files: Record<string, string | Buffer>) {
   return root
 }
 
-test('moves a default wallet, nested wallets and the shared BDB environment without moving other data', async (t) => {
+test('moves nested wallets and the shared BDB environment without moving other data', async (t) => {
   const unrelatedDb = Buffer.from(sqliteWallet)
   unrelatedDb.fill(0, 68, 72)
   const wallets = {
-    'wallet.dat': sqliteWallet,
     'blocks/wallet.dat': sqliteWallet,
     'blocks/database/wallet.dat': sqliteWallet,
     legacy: bdbWallet,
@@ -103,12 +102,35 @@ test('startup cleanup leaves a wallet in an explicitly configured old chainstate
   )
 })
 
-test('a destination conflict leaves every legacy wallet in place', async (t) => {
+test('an existing wallets directory leaves off-layout databases in place', async (t) => {
+  const root = await fixture(t, {
+    'wallets/coin/wallet.dat': sqliteWallet,
+    'wallet.dat': sqliteWallet,
+    'external-wallet/wallet.dat': sqliteWallet,
+    'settings.json': '{"wallet":["coin","/root/.bitcoin/external-wallet"]}',
+  })
+
+  await moveLegacyWallets(root, containerDataDir)
+
+  await fs.access(join(root, 'wallets/coin/wallet.dat'))
+  await fs.access(join(root, 'wallet.dat'))
+  await fs.access(join(root, 'external-wallet/wallet.dat'))
+  await assert.rejects(fs.lstat(join(root, 'wallets/wallet.dat')), {
+    code: 'ENOENT',
+  })
+})
+
+test('a destination conflict on retry leaves every legacy wallet in place', async (t) => {
   const root = await fixture(t, {
     'a/wallet.dat': sqliteWallet,
     'tmp/wallet.dat': sqliteWallet,
-    'wallets/tmp/wallet.dat': 'existing database',
   })
+  const interruption = t.mock.method(fs, 'rename', async () => {
+    throw new Error('interrupted')
+  })
+  await assert.rejects(moveLegacyWallets(root, containerDataDir), /interrupted/)
+  interruption.mock.restore()
+  await fs.writeFile(join(root, 'wallets/tmp/wallet.dat'), 'existing database')
 
   await assert.rejects(
     moveLegacyWallets(root, containerDataDir),
@@ -157,6 +179,10 @@ test('retry after an interruption finds the wallet and retains its recovery jour
     await fs.readFile(join(root, 'wallets/blocks/wallet.dat')),
     sqliteWallet,
   )
+
+  await fs.writeFile(join(root, 'wallet.dat'), sqliteWallet)
+  await moveLegacyWallets(root, containerDataDir)
+  await fs.access(join(root, 'wallet.dat'))
 })
 
 test('a saved absolute wallet path does not become an autoload entry for a missing file', async (t) => {
@@ -252,6 +278,28 @@ test('an included walletdir leaves every wallet in place', async (t) => {
   await assert.rejects(fs.access(join(root, 'wallets')), { code: 'ENOENT' })
 })
 
+const readWriteConfigs: Record<string, Record<string, string>> = {
+  'bitcoin_rw.conf': {},
+  'local-rw.conf': {
+    'bitcoin.conf': 'includeconf=local.conf\n',
+    'local.conf': 'confrw=local-rw.conf\n',
+  },
+}
+for (const [readWriteConf, conf] of Object.entries(readWriteConfigs)) {
+  test(`Knots' read-write config ${readWriteConf} leaves its wallets in place`, async (t) => {
+    const root = await fixture(t, {
+      ...conf,
+      [readWriteConf]: 'walletdir=/root/.bitcoin/custom\n',
+      'custom/coin/wallet.dat': sqliteWallet,
+    })
+
+    await moveLegacyWallets(root, containerDataDir)
+
+    await fs.access(join(root, 'custom/coin/wallet.dat'))
+    await assert.rejects(fs.lstat(join(root, 'wallets')), { code: 'ENOENT' })
+  })
+}
+
 test('an absolute wallet setting in an included mainnet section prevents a move', async (t) => {
   const root = await fixture(t, {
     'bitcoin.conf': 'includeconf=extra.conf\n',
@@ -334,3 +382,24 @@ test('backup preflight protects standalone BDB wallets in a custom wallet direct
     /tmp\/snap\/custom\/legacy\.dat under excluded tmp\/snap\//,
   )
 })
+
+for (const [file, contents] of [
+  ['wallet.dat', sqliteWallet],
+  ['savings.dat', bdbWallet],
+] as const) {
+  test(`a root ${file} that may be a Backup Wallet copy leaves every wallet in place`, async (t) => {
+    const root = await fixture(t, {
+      [file]: contents,
+      'blocks/wallet.dat': sqliteWallet,
+    })
+
+    await moveLegacyWallets(root, containerDataDir)
+
+    assert.deepEqual(await fs.readFile(join(root, file)), contents)
+    assert.deepEqual(
+      await fs.readFile(join(root, 'blocks/wallet.dat')),
+      sqliteWallet,
+    )
+    await assert.rejects(fs.access(join(root, 'wallets')), { code: 'ENOENT' })
+  })
+}

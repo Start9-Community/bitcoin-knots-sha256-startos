@@ -20,6 +20,7 @@ import {
 export const walletDir = 'wallets'
 export const oldChainstateDir = 'chainstate.old'
 const walletDbFile = 'wallet.dat'
+const walletMoveMarker = '.startos-wallet-layout-pending'
 
 type DbKind = 'sqlite' | 'bdb'
 
@@ -215,6 +216,7 @@ function usesOtherLayout(section: ConfigSection) {
   return (
     section.has('walletdir') ||
     section.has('datadir') ||
+    section.has('confrw') ||
     section.get('chain')?.some((chain) => chain !== 'main') ||
     ['testnet', 'testnet4', 'signet', 'regtest'].some((key) =>
       section.get(key)?.some((value) => value === true || configFlag(value)),
@@ -227,6 +229,9 @@ async function defaultLayoutWalletPaths(
   root: string,
   containerDataDir: string,
 ) {
+  // Knots' read-write config takes precedence over bitcoin.conf.
+  if (await statIfPresent(join(root, 'bitcoin_rw.conf'))) return undefined
+
   const read = async (name: string) => {
     const rel = volumeRelative(
       containerDataDir,
@@ -288,15 +293,10 @@ async function checkAutoloadPaths(
   root: string,
   names: string[],
   containerDataDir: string,
+  oldBase: string,
   databases: Map<string, DbKind>,
 ) {
   const nextBase = join(containerDataDir, walletDir)
-  const alreadyInWallets = (
-    await statIfPresent(join(root, walletDir))
-  )?.isDirectory()
-  if (alreadyInWallets && !databases.size) return
-
-  const oldBase = alreadyInWallets ? nextBase : containerDataDir
   for (const name of names) {
     const before = volumeRelative(containerDataDir, resolve(oldBase, name))
     const after = volumeRelative(containerDataDir, resolve(nextBase, name))
@@ -322,25 +322,60 @@ async function checkAutoloadPaths(
   }
 }
 
-/** Relocates mainnet's default-layout wallets without overwriting files or changing relative names. */
+/** Moves default-layout mainnet wallets. An existing wallets/ is final unless the move is pending. */
 export async function moveLegacyWallets(
   root: string,
   containerDataDir: string,
 ) {
   const volume = await fs.realpath(root)
+  const dest = join(volume, walletDir)
+  const marker = join(volume, walletMoveMarker)
+  const pending = await statIfPresent(marker)
+  if (pending && (!pending.isFile() || pending.size !== 0))
+    throw new Error(
+      `Cannot move wallets: ${marker} is not a wallet move marker`,
+    )
+  const alreadyInWallets = (await statIfPresent(dest))?.isDirectory()
+  if (alreadyInWallets && !pending) return
+
   const autoload = await defaultLayoutWalletPaths(volume, containerDataDir)
   if (autoload === undefined) {
+    if (pending)
+      throw new Error(
+        'Cannot resume the wallet move without a confirmed default wallet layout',
+      )
     console.info(
       'Cannot establish the default Bitcoin wallet layout; leaving wallets where they are',
     )
     return
   }
-  const dest = join(root, walletDir)
-  const databases = await legacyWalletDatabases(root)
-  await checkAutoloadPaths(volume, autoload, containerDataDir, databases)
+  const databases = await legacyWalletDatabases(volume)
+  // Backup Wallet writes <name>.dat at the datadir root, indistinguishable from a root wallet database.
+  const rootCopy = [...databases.keys()].find(
+    (path) => dirname(path) === '.' && extname(path) === '.dat',
+  )
+  if (rootCopy && !pending) {
+    console.info(
+      `${rootCopy} at the datadir root may be a Backup Wallet copy; leaving wallets where they are`,
+    )
+    return
+  }
+  const oldBase = alreadyInWallets
+    ? join(containerDataDir, walletDir)
+    : containerDataDir
+  await checkAutoloadPaths(
+    volume,
+    autoload,
+    containerDataDir,
+    oldBase,
+    databases,
+  )
 
   // An interrupted move must leave each unfinished wallet discoverable at its source.
-  const files = [...(await recoveryFiles(root, databases)), ...databases.keys()]
+  const files = [
+    ...(await recoveryFiles(volume, databases)),
+    ...databases.keys(),
+  ]
   const directories = new Set(['.'])
   for (const file of files) {
     for (let dir = dirname(file); !directories.has(dir); dir = dirname(dir))
@@ -359,13 +394,16 @@ export async function moveLegacyWallets(
       throw new Error(`Cannot move wallets: ${path} already exists`)
   }
 
+  if (!pending) await fs.writeFile(marker, '', { flag: 'wx' })
   for (const dir of shallowFirst)
     await fs.mkdir(join(dest, dir), { recursive: true })
-  for (const file of files) await fs.rename(join(root, file), join(dest, file))
+  for (const file of files)
+    await fs.rename(join(volume, file), join(dest, file))
   for (const dir of shallowFirst.reverse()) {
     if (dir === '.') continue
-    await fs.rmdir(join(root, dir)).catch((error: NodeJS.ErrnoException) => {
+    await fs.rmdir(join(volume, dir)).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOTEMPTY') ignoreMissing(error)
     })
   }
+  await fs.unlink(marker)
 }
