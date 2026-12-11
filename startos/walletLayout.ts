@@ -15,7 +15,7 @@ import {
   configFlag,
   configOption,
   type ConfigValue,
-} from './fileModels/bitcoinConfCodec.ts'
+} from './fileModels/bitcoinConfCodec'
 
 export const walletDir = 'wallets'
 export const oldChainstateDir = 'chainstate.old'

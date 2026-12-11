@@ -5,7 +5,7 @@ import {
   fromBitcoinConf,
   restoreLegacyNoLimit,
   toBitcoinConf,
-} from '../startos/fileModels/bitcoinConfCodec.ts'
+} from '../startos/fileModels/bitcoinConfCodec'
 
 test('rewrites legacy decimal policy values without losing low bits', () => {
   const conf = fromBitcoinConf(`maxscriptsize=9007199254740993

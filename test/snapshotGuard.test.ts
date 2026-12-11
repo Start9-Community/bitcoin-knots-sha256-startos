@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   snapshotBlockedOnNode,
   snapshotBlockReason,
-} from '../startos/snapshotGuard.ts'
+} from '../startos/snapshotGuard'
 
 const filters = {
   'basic block filter index': { synced: true, best_block_height: 1 },
