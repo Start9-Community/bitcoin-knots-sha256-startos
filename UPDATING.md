@@ -71,4 +71,8 @@ filter and the log flood returns — rather than dropping evidence, but it means
 an i2pd bump owes a re-validation: run `npm test`, then watch a few hours of
 live service logs and fold any reworded families back into the list (and its
 test corpus).
-The filter and its test ship verbatim in `bitcoin-core-startos` and the other Knots package. Update all three together and keep each message while any of the packages still pins an image that emits it.
+The filter and its test ship verbatim in `bitcoin-core-startos`. Update both together and keep each message while either package still pins an image that emits it.
+
+## Reindex diagnostics
+
+The image build fails with `MISSING FROM <binary>: <message>` when a binary lacks a diagnostic in `startos/fatalErrorMessages.json`. Check the corresponding error path in the release source. Update the diagnostic and its fixture in `test/fatalErrors.test.ts` if the wording changed; remove the entry if it no longer identifies a failure that warrants reindexing. The build checks for the string in the binary, not whether the daemon prints it to stderr.

@@ -463,6 +463,10 @@ export default {
     3206: 'Requiere que Tor o I2P sean realmente alcanzables: I2P está activado de forma predeterminada, mientras que Tor requiere que el servicio Tor esté instalado y en ejecución. Mientras ninguno lo esté, las transacciones enviadas por esta vía se reintentan pero nunca llegan a la red.',
     3207: 'Bitcoin se niega a arrancar con Transmisión privada activada y Conectar par establecido en Conectar. La transmisión privada abre sus propias conexiones a pares de Tor o I2P elegidos al azar, algo que Conectar impide. Elige Agregar nodo en su lugar, o desactiva la Transmisión privada.',
     3208: 'Bitcoin se niega a arrancar con la Transmisión privada activada mientras Onlynet excluye tanto Tor como I2P. Añade onion a Onlynet, añade i2p con el proxy SAM de I2P activado, o desactiva la Transmisión privada.',
+    3209: 'Bitcoin encontró un bloque dañado en el disco. Esto puede indicar un fallo de hardware, como la memoria.',
+    3210: 'Bitcoin encontró datos de bloques ilegibles o dañados.',
+    3211: 'Bitcoin no pudo cargar su base de datos chainstate.',
+    3212: 'La poda está activada, por lo que el chainstate solo puede reconstruirse con Reindexar blockchain.',
   } satisfies LangDict,
   de_DE: {
     // main.ts
@@ -926,6 +930,10 @@ export default {
     3206: 'Setzt voraus, dass Tor oder I2P tatsächlich erreichbar ist: I2P ist standardmäßig aktiviert, Tor erfordert den installierten und laufenden Tor-Dienst. Solange keines von beiden erreichbar ist, werden so eingereichte Transaktionen zwar wiederholt versucht, erreichen das Netzwerk aber nie.',
     3207: 'Bitcoin verweigert den Start, wenn Privater Broadcast aktiviert und Peer verbinden auf Verbinden gesetzt ist. Privater Broadcast öffnet eigene Verbindungen zu zufällig gewählten Tor- oder I2P-Peers, was Verbinden unterbindet. Wähle stattdessen Knoten hinzufügen oder schalte Privater Broadcast aus.',
     3208: 'Bitcoin verweigert den Start, wenn Privater Broadcast aktiviert ist, während Onlynet sowohl Tor als auch I2P ausschließt. Füge onion zu Onlynet hinzu, füge i2p bei aktiviertem I2P-SAM-Proxy hinzu oder schalte Privater Broadcast aus.',
+    3209: 'Bitcoin hat einen beschädigten Block auf dem Datenträger gefunden. Das kann auf defekte Hardware wie den Arbeitsspeicher hindeuten.',
+    3210: 'Bitcoin hat unlesbare oder beschädigte Blockdaten gefunden.',
+    3211: 'Bitcoin konnte seine Chainstate-Datenbank nicht laden.',
+    3212: 'Pruning ist aktiviert, daher kann der Chainstate nur mit „Blockchain neu indizieren“ neu aufgebaut werden.',
   } satisfies LangDict,
   pl_PL: {
     // main.ts
@@ -1389,6 +1397,10 @@ export default {
     3206: 'Wymaga, aby Tor lub I2P był faktycznie osiągalny: I2P jest włączone domyślnie, natomiast Tor wymaga zainstalowanej i działającej usługi Tor. Dopóki żadne z nich nie jest osiągalne, transakcje przesłane tą drogą są ponawiane, ale nigdy nie trafiają do sieci.',
     3207: 'Bitcoin odmawia uruchomienia, gdy Prywatne rozgłaszanie jest włączone, a Połącz peera ustawiono na Połącz. Prywatne rozgłaszanie otwiera własne połączenia do losowo wybranych peerów Tor lub I2P, czego Połącz zabrania. Wybierz zamiast tego Dodaj węzeł albo wyłącz Prywatne rozgłaszanie.',
     3208: 'Bitcoin odmawia uruchomienia, gdy Prywatne rozgłaszanie jest włączone, a Onlynet wyklucza zarówno Tora, jak i I2P. Dodaj onion do Onlynet, dodaj i2p przy włączonym proxy SAM I2P albo wyłącz Prywatne rozgłaszanie.',
+    3209: 'Bitcoin znalazł uszkodzony blok na dysku. Może to wskazywać na awarię sprzętu, na przykład pamięci.',
+    3210: 'Bitcoin znalazł nieczytelne lub uszkodzone dane bloków.',
+    3211: 'Bitcoin nie mógł wczytać bazy danych chainstate.',
+    3212: 'Przycinanie jest włączone, więc chainstate można odbudować tylko przez „Przeindeksuj blockchain”.',
   } satisfies LangDict,
   fr_FR: {
     // main.ts
@@ -1852,5 +1864,9 @@ export default {
     3206: "Nécessite que Tor ou I2P soit réellement joignable : I2P est activé par défaut, tandis que Tor exige que le service Tor soit installé et en cours d'exécution. Tant qu'aucun des deux ne l'est, les transactions soumises par ce biais sont réessayées mais n'atteignent jamais le réseau.",
     3207: 'Bitcoin refuse de démarrer lorsque Diffusion privée est activée et que Connecter un pair est réglé sur Connecter. La diffusion privée ouvre ses propres connexions vers des pairs Tor ou I2P choisis au hasard, ce que Connecter interdit. Choisissez plutôt Ajouter un nœud, ou désactivez la Diffusion privée.',
     3208: "Bitcoin refuse de démarrer lorsque Diffusion privée est activée alors qu'Onlynet exclut à la fois Tor et I2P. Ajoutez onion à Onlynet, ajoutez i2p avec le proxy SAM I2P activé, ou désactivez la Diffusion privée.",
+    3209: 'Bitcoin a trouvé un bloc corrompu sur le disque. Cela peut indiquer une panne matérielle, par exemple de la mémoire.',
+    3210: 'Bitcoin a trouvé des données de blocs illisibles ou corrompues.',
+    3211: 'Bitcoin n’a pas pu charger sa base de données chainstate.',
+    3212: 'L’élagage est activé : le chainstate ne peut être reconstruit qu’avec « Réindexer la blockchain ».',
   } satisfies LangDict,
 }

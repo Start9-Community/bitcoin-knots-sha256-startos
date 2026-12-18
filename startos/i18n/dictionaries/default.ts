@@ -483,6 +483,11 @@ const dict = {
   'Requires Tor or I2P to actually be reachable: I2P is enabled by default, while Tor requires the Tor service to be installed and running. While neither is reachable, transactions submitted this way are retried but never reach the network.': 3206,
   'Bitcoin refuses to start with both Private Broadcast and Connect Peer set to Connect. Private broadcast opens its own connections to randomly chosen Tor or I2P peers, which Connect forbids. Choose Add Node instead, or turn off Private Broadcast.': 3207,
   'Bitcoin refuses to start with Private Broadcast enabled while Onlynet excludes both Tor and I2P. Add onion to Onlynet, add i2p with the I2P SAM Proxy enabled, or turn off Private Broadcast.': 3208,
+  // main.ts (reindex tasks)
+  'Bitcoin found a corrupt block on disk. This may indicate failing hardware such as memory.': 3209,
+  'Bitcoin found unreadable or corrupt block data.': 3210,
+  'Bitcoin could not load its chainstate database.': 3211,
+  'Pruning is enabled, so the chainstate can only be rebuilt by Reindex Blockchain.': 3212,
 } as const
 
 /**
