@@ -43,11 +43,12 @@ Releases of the node are produced by a private framework repository (run-book, p
 
 The node binary does not come from a registry. The repo's own `Dockerfile` downloads the release tarball from the upstream repo's GitHub Release (`https://github.com/paulscode/knots-sha256/releases/download/v<VERSION>/`), verifies it, and copies `bitcoind` and `bitcoin-cli` onto a slim Debian base. Three registry images run alongside it.
 
-| Property      | Value                                                                       |
-| ------------- | --------------------------------------------------------------------------- |
-| Image         | Built from `Dockerfile` — upstream release binaries on `debian:stable-slim` |
-| Architectures | x86_64, aarch64, riscv64                                                    |
-| Entrypoint    | `bitcoind`                                                                  |
+| Property      | Value                                                                                                                              |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Image         | Built from `Dockerfile` — upstream release binaries on `debian:stable-slim`                                                        |
+| Architectures | x86_64, aarch64, riscv64                                                                                                           |
+| Entrypoint    | `bitcoind`                                                                                                                         |
+| Environment   | `MALLOC_ARENA_MAX=1` for the node daemon (Core's `doc/reduce-memory.md`), on starts with `fullySynced` set, which a reindex clears |
 
 Verification pins the maintainer's key: `SHA256SUMS.asc` must carry a good signature from the key committed under `assets/release-keys/` (fingerprint `FF76D4843EBD7FA06D92DC0CB8AB7B8E7E280E1A`, the same key published at <https://paulscode.com/.well-known/paulscode.asc>), and the keyring is asserted equal to the pinned set so a stray key cannot be slipped in. The quorum machinery inherited from the Knots package is kept intact with `REQUIRED_QUORUM=1`, so a second signer can be added by editing `PINNED_FINGERPRINTS` and the quorum together. Only then is the tarball checked against `SHA256SUMS`. Releases are signed on an air-gapped machine; the online side never holds a secret key. The runtime image adds `curl` (the snapshot download shells out to it), `socat` (the onion relay), `jq`, `yq`, and `e2fsprogs`.
 
@@ -371,7 +372,8 @@ file_models:
   - /root/.bitcoin/bitcoin.conf
   - /root/.bitcoin/store.json
   - /home/i2pd/data/i2pd.conf
-startos_managed_env_vars: []
+startos_managed_env_vars:
+  - MALLOC_ARENA_MAX # the node daemon only, on starts with fullySynced set
 dependencies:
   - tor # optional; a running dependency only when onion connectivity is configured
 interfaces:
