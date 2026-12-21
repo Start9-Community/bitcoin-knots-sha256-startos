@@ -98,7 +98,7 @@ export const current = VersionInfo.of({
   releaseNotes: {
     en_US: `Bitcoin Knots SHA256 32.1: Bitcoin Knots' relay and mining policy controls, with Knots' defaults, on Bitcoin Core 32.1. It follows the same chain as Bitcoin Core.
 
-- Bitcoin uses less memory, especially after running for a long time.
+- Once synced, Bitcoin uses less memory, especially after running for a long time.
 - When Bitcoin stops because its block data or databases are corrupt, StartOS shows a task to run the reindex that repairs it, instead of restarting Bitcoin repeatedly.
 - ZeroMQ notifications are now reachable only by other services on this server, no longer from your local network. The ZeroMQ Block and ZeroMQ Transaction interfaces are removed; services that use ZeroMQ, such as LND, are unaffected.
 - Peers that connect through your .onion address learn only that address, never your public IP address, and a misbehaving one is disconnected without affecting your other onion peers. Requires Tor 0.4.9.17:4 or later.
@@ -123,7 +123,7 @@ export const current = VersionInfo.of({
 [Full release notes](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     es_ES: `Bitcoin Knots SHA256 32.1: los controles de política de retransmisión y minería de Bitcoin Knots, con los valores predeterminados de Knots, sobre Bitcoin Core 32.1. Sigue la misma cadena que Bitcoin Core.
 
-- Bitcoin usa menos memoria, sobre todo tras mucho tiempo en funcionamiento.
+- Una vez sincronizado, Bitcoin usa menos memoria, sobre todo tras mucho tiempo en funcionamiento.
 - Cuando Bitcoin se detiene porque sus datos de bloques o sus bases de datos están dañados, StartOS muestra una tarea para ejecutar la reindexación que los repara, en lugar de reiniciar Bitcoin repetidamente.
 - Las notificaciones ZeroMQ ahora solo son accesibles para otros servicios de este servidor, ya no desde su red local. Se eliminan las interfaces Bloque ZeroMQ y Transacción ZeroMQ; los servicios que usan ZeroMQ, como LND, no se ven afectados.
 - Los pares que se conectan a través de su dirección .onion solo conocen esa dirección, nunca su dirección IP pública, y uno que se comporte mal se desconecta sin afectar a sus demás pares onion. Requiere Tor 0.4.9.17:4 o posterior.
@@ -148,7 +148,7 @@ export const current = VersionInfo.of({
 [Notas completas de la versión](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     de_DE: `Bitcoin Knots SHA256 32.1: die Richtlinien für Weiterleitung und Mining von Bitcoin Knots, mit den Standardwerten von Knots, auf Bitcoin Core 32.1. Es folgt derselben Chain wie Bitcoin Core.
 
-- Bitcoin benötigt weniger Arbeitsspeicher, besonders nach längerer Laufzeit.
+- Nach der Synchronisierung benötigt Bitcoin weniger Arbeitsspeicher, besonders nach längerer Laufzeit.
 - Wenn Bitcoin wegen beschädigter Blockdaten oder Datenbanken anhält, zeigt StartOS eine Aufgabe zum Ausführen der Neuindizierung an, die sie repariert, statt Bitcoin immer wieder neu zu starten.
 - ZeroMQ-Benachrichtigungen sind jetzt nur noch für andere Dienste auf diesem Server erreichbar, nicht mehr aus Ihrem lokalen Netzwerk. Die Schnittstellen ZeroMQ-Block und ZeroMQ-Transaktion wurden entfernt; Dienste, die ZeroMQ nutzen, etwa LND, sind nicht betroffen.
 - Peers, die sich über Ihre .onion-Adresse verbinden, erfahren nur diese Adresse, nie Ihre öffentliche IP-Adresse, und ein Peer, der sich fehlverhält, wird getrennt, ohne Ihre anderen Onion-Peers zu beeinträchtigen. Erfordert Tor 0.4.9.17:4 oder neuer.
@@ -173,7 +173,7 @@ export const current = VersionInfo.of({
 [Vollständige Versionshinweise](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     pl_PL: `Bitcoin Knots SHA256 32.1: ustawienia zasad przekazywania i kopania z Bitcoin Knots, z domyślnymi wartościami Knots, na Bitcoin Core 32.1. Podąża za tym samym łańcuchem co Bitcoin Core.
 
-- Bitcoin zużywa mniej pamięci, zwłaszcza po długim czasie działania.
+- Po zsynchronizowaniu Bitcoin zużywa mniej pamięci, zwłaszcza po długim czasie działania.
 - Gdy Bitcoin zatrzymuje się z powodu uszkodzonych danych bloków lub baz danych, StartOS pokazuje zadanie uruchomienia przeindeksowania, które je naprawia, zamiast wielokrotnie restartować Bitcoin.
 - Powiadomienia ZeroMQ są teraz dostępne tylko dla innych usług na tym serwerze, a nie z sieci lokalnej. Usunięto interfejsy Blok ZeroMQ i Transakcja ZeroMQ; usługi korzystające z ZeroMQ, takie jak LND, działają bez zmian.
 - Węzły łączące się przez Twój adres .onion poznają tylko ten adres, nigdy Twojego publicznego adresu IP, a węzeł, który źle się zachowuje, zostaje rozłączony bez wpływu na pozostałe węzły onion. Wymaga Tor 0.4.9.17:4 lub nowszego.
@@ -198,7 +198,7 @@ export const current = VersionInfo.of({
 [Pełne informacje o wydaniu](https://github.com/paulscode/knots-sha256/releases/tag/v32.1.knots-sha256.20261130)`,
     fr_FR: `Bitcoin Knots SHA256 32.1 : les réglages de politique de relais et de minage de Bitcoin Knots, avec les valeurs par défaut de Knots, sur Bitcoin Core 32.1. Il suit la même chaîne que Bitcoin Core.
 
-- Bitcoin utilise moins de mémoire, surtout après une longue période de fonctionnement.
+- Une fois synchronisé, Bitcoin utilise moins de mémoire, surtout après une longue période de fonctionnement.
 - Lorsque Bitcoin s’arrête parce que ses données de blocs ou ses bases de données sont corrompues, StartOS affiche une tâche pour lancer la réindexation qui les répare, au lieu de redémarrer Bitcoin en boucle.
 - Les notifications ZeroMQ ne sont désormais accessibles qu’aux autres services de ce serveur, et non plus depuis votre réseau local. Les interfaces Bloc ZeroMQ et Transaction ZeroMQ sont supprimées ; les services qui utilisent ZeroMQ, comme LND, ne sont pas affectés.
 - Les pairs qui se connectent via votre adresse .onion ne connaissent que cette adresse, jamais votre adresse IP publique, et un pair au comportement abusif est déconnecté sans affecter vos autres pairs onion. Nécessite Tor 0.4.9.17:4 ou une version ultérieure.
